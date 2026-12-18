@@ -1,4 +1,4 @@
-import type { EpisodioFila, Prioridade } from '../types'
+import type { EpisodioFila, Fila, Prioridade } from '../types'
 
 export const PRIORIDADES: { id: Prioridade; nome: string; alvo: string; ponto: string; texto: string }[] = [
   { id: 'vermelho', nome: 'Vermelho', alvo: 'Já', ponto: 'bg-vermelho', texto: 'text-vermelho' },
@@ -43,7 +43,9 @@ export function duracao(min: number | null | undefined) {
 
 export const minutosEntre = (de: string, ate: string) => Math.round((new Date(ate).getTime() - new Date(de).getTime()) / 60000)
 
-export const inicial = (nome: string) => nome.trim().charAt(0).toUpperCase()
+export const semTitulo = (nome: string) => nome.trim().replace(/^(Dra?|Enfª?|Enf)\.?\s+/i, '')
+
+export const inicial = (nome: string) => semTitulo(nome).charAt(0).toUpperCase()
 
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0]
 
@@ -75,3 +77,15 @@ export function enquantoEspera(e: EpisodioFila): { texto: string; tom: 'erro' | 
 
 /** Estados em que o utente está na lista de espera do médico. */
 export const naFila = (e: EpisodioFila) => e.estado === 'triado'
+
+/** Lista de espera ordenada e os números do topo das páginas Fila e Visão geral. */
+export function resumoFila(fila: Fila | null) {
+  const espera = (fila?.episodios ?? []).filter(naFila).sort((a, b) => (a.posicao ?? 999) - (b.posicao ?? 999))
+  const tempos = espera.map((e) => e.espera_min ?? 0)
+  return {
+    espera,
+    media: tempos.length ? Math.round(tempos.reduce((a, b) => a + b, 0) / tempos.length) : 0,
+    dentro: espera.filter((e) => !passaDoLimite(e)).length,
+    porTriar: (fila?.episodios ?? []).filter((e) => e.estado === 'presente').length,
+  }
+}

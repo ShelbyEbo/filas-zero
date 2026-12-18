@@ -148,6 +148,7 @@ export interface EpisodioDetalhe extends EpisodioFila {
   tipo_documento?: string | null
   acompanhante?: string | null
   telefone?: string | null
+  data_nascimento?: string | null // "1979-03-14"
 }
 
 export interface ResultadoTriagem {

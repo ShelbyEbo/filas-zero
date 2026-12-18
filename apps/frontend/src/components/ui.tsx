@@ -1,10 +1,9 @@
 import { animate, motion, useReducedMotion, type HTMLMotionProps } from 'motion/react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { AlertCircle, RotateCcw, type LucideIcon } from 'lucide-react'
+import { cx } from '../lib/cx'
 import { inicial } from '../lib/formato'
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
-export { cx }
 
 // ---------- Botões ----------
 type Variante = 'escuro' | 'menta' | 'contorno' | 'perigo'
@@ -37,7 +36,7 @@ export function Botao({
       )}
     >
       {carregando && <Rodinha />}
-      <span className={cx(carregando && 'opacity-70')}>{children}</span>
+      <span className={cx('inline-flex items-center gap-2', carregando && 'opacity-70')}>{children}</span>
     </button>
   )
 }

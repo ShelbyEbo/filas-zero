@@ -1,6 +1,6 @@
 import { infoPrioridade } from '../lib/formato'
 import type { Prioridade } from '../types'
-import { cx } from './ui'
+import { cx } from '../lib/cx'
 
 export function PontoPrioridade({ prioridade, className }: { prioridade: Prioridade; className?: string }) {
   return <span className={cx('inline-block size-2.5 shrink-0 rounded-full', infoPrioridade(prioridade).ponto, className)} aria-hidden />

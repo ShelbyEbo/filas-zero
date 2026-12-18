@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { cx } from './ui'
+import { cx } from '../lib/cx'
 
 /** Faixa de losangos (ou triângulos, no telemóvel) que fecha os painéis escuros. */
 export default function Padrao({ tipo = 'losangos', className }: { tipo?: 'losangos' | 'triangulos'; className?: string }) {
