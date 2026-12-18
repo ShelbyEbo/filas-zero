@@ -1,0 +1,41 @@
+{
+  "_nota": "Perguntas da pre-triagem, depois dos sinais de perigo. A mesma lista para web, WhatsApp e USSD. 'nivel': 'hospital' numa opcao encaminha para o hospital; sem isso, o caso simples vai para o posto (Nivel 1). 'sintoma' alimenta o 'Da Tempo'. O sistema nunca diagnostica e nunca diz para ficar em casa. TUDO A VALIDAR COM PROFISSIONAL DE SAUDE.",
+  "perguntas": [
+    {
+      "codigo": "motivo",
+      "texto": "Qual e o motivo principal?",
+      "opcoes": [
+        {"codigo": "febre", "texto": "Febre", "sintoma": "febre", "recomendacoes": ["teste_malaria"]},
+        {"codigo": "tosse", "texto": "Tosse ou constipacao", "sintoma": "tosse"},
+        {"codigo": "diarreia", "texto": "Diarreia ou vomitos", "sintoma": "diarreia"},
+        {"codigo": "dor", "texto": "Dor (cabeca, barriga, corpo)", "sintoma": "dor"},
+        {"codigo": "gravidez", "texto": "Consulta de gravidez", "nivel": "hospital"},
+        {"codigo": "doenca_cronica", "texto": "Tensao alta ou diabetes", "nivel": "hospital"},
+        {"codigo": "outro", "texto": "Outro motivo"}
+      ]
+    },
+    {
+      "codigo": "duracao",
+      "texto": "Ha quanto tempo?",
+      "opcoes": [
+        {"codigo": "menos_3_dias", "texto": "Menos de 3 dias"},
+        {"codigo": "3_a_7_dias", "texto": "3 a 7 dias"},
+        {"codigo": "mais_7_dias", "texto": "Mais de 7 dias", "nivel": "hospital"}
+      ]
+    },
+    {
+      "codigo": "idade",
+      "texto": "Que idade tem quem esta doente?",
+      "opcoes": [
+        {"codigo": "menos_5", "texto": "Menos de 5 anos", "nivel": "hospital"},
+        {"codigo": "5_a_59", "texto": "5 a 59 anos"},
+        {"codigo": "60_ou_mais", "texto": "60 anos ou mais", "nivel": "hospital"}
+      ]
+    }
+  ],
+  "recomendacoes": {
+    "urgencia": "Va ja a urgencia mais proxima. Nao precisa de marcacao.",
+    "marcar": "Marque a sua consulta para ser atendido.",
+    "teste_malaria": "Com febre, faca sempre o teste de malaria na unidade de saude."
+  }
+}

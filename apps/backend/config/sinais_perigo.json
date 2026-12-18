@@ -1,0 +1,16 @@
+{
+  "_nota": "Sinais de perigo da pre-triagem. Qualquer um devolve 'urgencia' e interrompe o fluxo. A mesma lista para web, WhatsApp e USSD. Textos curtos e sem acentos para caberem num ecra USSD. TODA esta lista esta A VALIDAR COM PROFISSIONAL DE SAUDE.",
+  "sinais": [
+    {"codigo": "convulsao", "texto": "Convulsoes (ataques)"},
+    {"codigo": "inconsciente", "texto": "Desmaio ou nao acorda"},
+    {"codigo": "dificuldade_respirar", "texto": "Muita dificuldade a respirar"},
+    {"codigo": "dor_peito", "texto": "Dor forte no peito"},
+    {"codigo": "hemorragia", "texto": "Sangramento que nao para"},
+    {"codigo": "nao_bebe", "texto": "Nao consegue beber nem mamar"},
+    {"codigo": "vomita_tudo", "texto": "Vomita tudo o que come"},
+    {"codigo": "confusao", "texto": "Confusao ou fala trocada"},
+    {"codigo": "fraqueza_um_lado", "texto": "Fraqueza de um lado do corpo"},
+    {"codigo": "gravidez_sangramento", "texto": "Gravida com sangramento ou dor forte"},
+    {"codigo": "queimadura_grave", "texto": "Queimadura grande ou ferida grave"}
+  ]
+}

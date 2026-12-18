@@ -1,0 +1,27 @@
+# Regras clinicas editaveis sem mexer em Python.
+# TODOS estes valores estao "a validar com profissional de saude".
+
+# Tempos-alvo por prioridade, em minutos (seccao 2 e 5.1).
+# Laranja: os 10 min sao so alvo de alerta; a ordem e prioridade fixa.
+tempos_alvo_min:
+  laranja: 10
+  amarelo: 60
+  verde: 120
+  azul: 240
+  rapido: 15   # circuito rapido (resultados, receitas, vacinas, curativos)
+
+# Grupos prioritarios subtraem estes minutos a hora-limite (seccao 2).
+reducao_grupo_min: 30
+
+# Idade minima para ser considerado idoso (grupo prioritario).
+idade_idoso: 60
+
+# Tolerancia de falta: minutos apos a hora marcada antes de marcar "faltou".
+tolerancia_falta_min: 15
+
+# Exames que o "Da Tempo" (adiantar.py) pode sugerir na triagem (seccao 5.3).
+exames:
+  malaria:
+    sintoma: febre
+    duracao_min: 20
+    margem_min: 5

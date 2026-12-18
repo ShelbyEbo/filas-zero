@@ -1,0 +1,18 @@
+{
+  "_nota": "Lista de motivos de conclusao de atendimento. A validar com profissional de saude.",
+  "motivos": [
+    {"codigo": "consulta_geral", "descricao": "Consulta geral"},
+    {"codigo": "febre_malaria", "descricao": "Febre / suspeita de malaria"},
+    {"codigo": "doenca_respiratoria", "descricao": "Doenca respiratoria"},
+    {"codigo": "doenca_diarreica", "descricao": "Doenca diarreica"},
+    {"codigo": "hipertensao", "descricao": "Hipertensao"},
+    {"codigo": "diabetes", "descricao": "Diabetes"},
+    {"codigo": "gravidez_prenatal", "descricao": "Acompanhamento pre-natal"},
+    {"codigo": "vacinacao", "descricao": "Vacinacao"},
+    {"codigo": "curativo", "descricao": "Curativo"},
+    {"codigo": "receita", "descricao": "Renovacao de receita"},
+    {"codigo": "resultado_exame", "descricao": "Entrega de resultado de exame"},
+    {"codigo": "encaminhamento", "descricao": "Encaminhamento para outra unidade"},
+    {"codigo": "outro", "descricao": "Outro"}
+  ]
+}

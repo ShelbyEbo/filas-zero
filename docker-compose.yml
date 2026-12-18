@@ -1,0 +1,52 @@
+# Fila Zero no Hospital - prototipo local (corre sem internet).
+# PostgreSQL + API (1 worker) + frontend.   docker compose up --build
+# Para usar Supabase em vez do PostgreSQL local, define DATABASE_URL no .env
+# da raiz (ver README).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fila
+      POSTGRES_PASSWORD: fila
+      POSTGRES_DB: fila_zero
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fila -d fila_zero"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/backend
+    # O .env da raiz (copia de .env.example) e opcional: sem ele, arranca em
+    # modo de demonstracao com o PostgreSQL local e chaves de desenvolvimento.
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      # Por defeito o PostgreSQL local; DATABASE_URL no .env da raiz (ex.
+      # Supabase) substitui-o. O apps/backend/.env so serve para correr sem Docker.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://fila:fila@db:5432/fila_zero}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      CANAL_MODO: ${CANAL_MODO:-simulador}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./apps/frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  dados_db:
