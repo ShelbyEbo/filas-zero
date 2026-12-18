@@ -1,111 +1,114 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+@import "tailwindcss";
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+@theme {
+  /* Base */
+  --color-tinta: #16222A;     /* texto, menu lateral, botão principal */
+  --color-aco: #3A4E59;       /* linhas e realces sobre fundo escuro */
+  --color-suave: #455A66;     /* texto secundário */
+  --color-linha: #C5D0D5;     /* bordas finas, 1px */
+  --color-fundo: #EAF0F2;     /* fundo das páginas */
+  --color-branco: #FFFFFF;    /* cartões */
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Destaque */
+  --color-menta: #A8E6CF;     /* aba activa, acção em destaque, "Dá tempo" */
+  --color-seleccao: #E6F7F0;  /* linha ou opção seleccionada */
+  --color-erro: #B00D28;      /* texto de aviso: "Reavaliar e avisar" */
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  /* Triagem: só para prioridades */
+  --color-vermelho: #C8102E;
+  --color-laranja: #E87511;
+  --color-amarelo: #F7CE1B;
+  --color-amarelo-borda: #8A6D00;
+  --color-verde: #1A7F45;
+  --color-azul: #1B62A5;
+
+  /* Letras */
+  --font-titulo: "Bitter", Georgia, serif;
+  --font-texto: "Source Sans 3", system-ui, sans-serif;
+}
+@theme {
+  --animate-pulsar: pulsar 1.8s ease-in-out infinite;
+  --animate-tremer: tremer 0.4s ease-in-out;
+  --animate-brilho: brilho 1.6s ease-out;
+
+  @keyframes pulsar {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+  }
+  @keyframes tremer {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  @keyframes brilho {
+    from { background-color: var(--color-menta); }
+    to { background-color: transparent; }
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+@layer base {
+  html {
+    font-family: var(--font-texto);
+    color: var(--color-tinta);
+    background: var(--color-fundo);
+    -webkit-font-smoothing: antialiased;
   }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+  h1, h2, h3, h4 {
+    font-family: var(--font-titulo);
+    font-weight: 500;
   }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+  button:not(:disabled), [role="button"], label:has(input) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-tinta);
+    outline-offset: 2px;
+  }
+  input, select, textarea {
+    font: inherit;
   }
 }
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+/* Painéis escuros com a grelha fina do design */
+.fundo-grelha {
+  background-color: var(--color-tinta);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Linha picotada de bilhete, com os dois recortes nas pontas */
+.recorte {
+  position: relative;
+  border-top: 1.5px dashed var(--color-linha);
+}
+.recorte::before,
+.recorte::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: var(--recorte-fundo, var(--color-fundo));
+  border: 1px solid var(--color-linha);
+}
+.recorte::before { left: -8px; clip-path: inset(0 0 0 50%); }
+.recorte::after { right: -8px; clip-path: inset(0 50% 0 0); }
+
+/* Só o bilhete sai na impressora */
+.so-imprimir { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  .so-imprimir, .so-imprimir * { visibility: visible; }
+  .so-imprimir { display: block; position: fixed; inset: 0; padding: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

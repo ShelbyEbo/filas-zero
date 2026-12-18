@@ -1,0 +1,61 @@
+# ============================================
+# Filas Zero — .gitignore (raiz)
+# Regras comuns a todo o monorepo.
+# Regras específicas: apps/frontend/.gitignore e apps/backend/.gitignore
+# ============================================
+
+# --- Variáveis de ambiente / segredos ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Sistema operativo ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Icon?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- Editores / IDEs ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.sw?
+*~
+
+# --- Node (package.json da raiz) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+
+# --- Python (caso se corra algo a partir da raiz) ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Logs e temporários ---
+logs/
+*.log
+tmp/
+.tmp/
+
+# --- Docker ---
+docker-compose.override.yml
+
+# --- Bases de dados locais ---
+*.sqlite
+*.sqlite3
+*.db
