@@ -144,7 +144,7 @@ export function Telemovel({ className }: { className?: string }) {
     <svg viewBox="0 0 110 200" className={className} aria-hidden>
       <rect x="2" y="2" width="106" height="196" rx="18" fill="#16222A" stroke="#0d151a" strokeWidth="3" />
       <rect x="14" y="18" width="82" height="64" rx="4" fill="#A8E6CF" />
-      <text x="20" y="32" fontSize="9" fontFamily="Bitter, serif" fill="#16222A">Fila Zero</text>
+      <text x="20" y="32" fontSize="9" fontFamily="Bitter, serif" fill="#16222A">Kura</text>
       <text x="20" y="46" fontSize="8" fill="#16222A">1. Marcar</text>
       <text x="20" y="58" fontSize="8" fill="#16222A">2. Ver senha</text>
       <text x="20" y="70" fontSize="8" fill="#16222A">3. Urgência</text>

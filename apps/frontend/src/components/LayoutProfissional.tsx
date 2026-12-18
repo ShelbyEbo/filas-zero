@@ -7,6 +7,7 @@ import { infoPrioridade, linhaUnidade } from '../lib/formato'
 import { descricaoFuncao, NAV_PROFISSIONAL } from '../lib/navegacao'
 import type { Profissional } from '../types'
 import Padrao from './Padrao'
+import { Logo } from './Zelo'
 import { FilaProvider } from './Providers'
 import { Avatar, EstadoLigacao, Esqueleto } from './ui'
 import { cx } from '../lib/cx'
@@ -38,8 +39,8 @@ function Moldura({ profissional }: { profissional: Profissional }) {
 
       {/* Menu lateral (computador e tablet deitado) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col bg-tinta text-white lg:flex">
-        <Link to="/" className="px-6 pt-7 pb-8 font-titulo text-xl text-menta transition hover:opacity-80">
-          Fila Zero
+        <Link to="/" className="px-6 pt-7 pb-8 text-menta transition hover:opacity-80">
+          <Logo altura={34} />
         </Link>
         <nav className="flex flex-col gap-1 px-3">
           {itens.map((i) => (
@@ -71,8 +72,8 @@ function Moldura({ profissional }: { profissional: Profissional }) {
 
       {/* Barra de cima (telemóvel) */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-tinta px-4 py-3 text-white lg:hidden">
-        <Link to="/" className="font-titulo text-lg text-menta">
-          Fila Zero
+        <Link to="/" className="text-menta">
+          <Logo altura={26} />
         </Link>
         <span className="text-xs font-semibold">{profissional.nome}</span>
       </header>

@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router'
 import { lerCodigo, NAV_UTENTE } from '../lib/navegacao'
 import { ItemBaixo } from './LayoutProfissional'
 import Padrao from './Padrao'
+import { Logo } from './Zelo'
 
 /** Páginas do utente: painel escuro à esquerda (computador) ou em cima (telemóvel). */
 export default function LayoutUtente({
@@ -12,19 +13,22 @@ export default function LayoutUtente({
   ilustracao,
   children,
   navegacao = true,
+  semSimbolo = false,
 }: {
   titulo: string
   subtitulo?: string
   ilustracao?: ReactNode
   children: ReactNode
   navegacao?: boolean
+  /** O Zelo não aparece ao lado de avisos de urgência. */
+  semSimbolo?: boolean
 }) {
   return (
     <div className="min-h-dvh bg-fundo lg:grid lg:grid-cols-[minmax(300px,30%)_1fr]">
       <aside className="fundo-grelha relative text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="px-4 pt-4 pb-3 lg:px-8 lg:pt-8">
           <Link to="/" className="font-titulo text-menta transition hover:opacity-80 lg:text-xl">
-            Fila Zero
+            {semSimbolo ? 'Kura' : <Logo altura={30} />}
           </Link>
         </div>
         <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.4 }} className="px-4 pb-3 lg:mt-[22vh] lg:px-8">

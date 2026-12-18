@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ComposicaoEspera } from '../../components/ilustracoes/Ilustracoes'
 import Padrao from '../../components/Padrao'
+import { Logo } from '../../components/Zelo'
 import { Botao, Campo } from '../../components/ui'
 import { mensagemErro } from '../../hooks/useFila'
 import { useSessao } from '../../lib/contextos'
@@ -38,8 +39,8 @@ export default function Login() {
   return (
     <div className="min-h-dvh bg-fundo lg:grid lg:grid-cols-[minmax(300px,30%)_1fr]">
       <aside className="fundo-grelha flex flex-col text-white lg:sticky lg:top-0 lg:h-dvh">
-        <Link to="/" className="px-4 pt-4 font-titulo text-menta lg:px-8 lg:pt-8 lg:text-xl">
-          Fila Zero
+        <Link to="/" className="px-4 pt-4 text-menta lg:px-8 lg:pt-8">
+          <Logo altura={32} />
         </Link>
         <motion.h1 initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className="px-4 pt-1 pb-3 text-2xl leading-tight lg:mt-16 lg:px-8 lg:text-[40px]">
           A espera também serve para cuidar.

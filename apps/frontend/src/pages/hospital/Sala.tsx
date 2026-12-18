@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import Padrao from '../../components/Padrao'
+import { Logo } from '../../components/Zelo'
 import { useCanal, useCarregar, useRelogio } from '../../hooks/useFila'
 import { UNIDADE_PADRAO } from '../../lib/navegacao'
 
@@ -48,7 +49,9 @@ export default function Sala() {
   return (
     <div className="flex min-h-dvh flex-col bg-tinta text-white">
       <header className="flex items-center justify-between px-5 pt-5 lg:px-10 lg:pt-8">
-        <span className="font-titulo text-2xl text-menta lg:text-3xl">Fila Zero</span>
+        <span className="text-menta">
+          <Logo altura={44} />
+        </span>
         <div className="flex items-center gap-4">
           {!som && (
             <button onClick={activarSom} className="flex items-center gap-1.5 rounded border border-white/20 px-2 py-1 text-xs text-white/70 transition hover:border-white/60 hover:text-white">

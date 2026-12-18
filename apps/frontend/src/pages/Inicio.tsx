@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { Bilhete, Calendario, ComposicaoEspera, Flutuar, Relogio, Telemovel, Temperatura, TesteRapido } from '../components/ilustracoes/Ilustracoes'
 import { NavegacaoUtente } from '../components/LayoutUtente'
 import Padrao from '../components/Padrao'
+import { Logo } from '../components/Zelo'
 import { cx } from '../lib/cx'
 import { lerCodigo } from '../lib/navegacao'
 
@@ -27,7 +28,9 @@ export default function Inicio() {
       {/* Topo */}
       <header className="fundo-grelha text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 lg:px-8">
-          <span className="font-titulo text-xl text-menta">Fila Zero</span>
+          <span className="text-menta">
+            <Logo altura={34} />
+          </span>
           <nav className="flex items-center gap-6 text-sm">
             <a href="#como" className="hidden transition hover:text-menta lg:inline">Como funciona</a>
             <a href="#canais" className="hidden transition hover:text-menta lg:inline">Onde marcar</a>
@@ -79,7 +82,7 @@ export default function Inicio() {
         <h2 className="max-w-xl text-[28px] leading-tight lg:text-4xl">A mesma manhã da Josefa, com uma ida ao médico em vez de duas</h2>
         <p className="mt-3 max-w-lg text-sm text-suave">Ela chega com febre e tem a consulta prevista para daqui a 36 minutos. O teste demora 20. Dá tempo.</p>
         <Linha titulo="Hoje" partes={[['Espera', 42, 'bg-fundo'], ['1.ª consulta', 14, 'bg-aco text-white'], ['Teste de malária', 18, 'bg-linha'], ['Espera', 14, 'bg-fundo'], ['2.ª', 8, 'bg-aco text-white']]} />
-        <Linha titulo="Com o Fila Zero" partes={[['Teste de malária', 22, 'bg-menta'], ['Espera', 19, 'bg-fundo'], ['Consulta', 14, 'bg-aco text-white']]} fim="40 minutos mais cedo" />
+        <Linha titulo="Com o Kura" partes={[['Teste de malária', 22, 'bg-menta'], ['Espera', 19, 'bg-fundo'], ['Consulta', 14, 'bg-aco text-white']]} fim="40 minutos mais cedo" />
         <p className="mt-4 text-xs text-suave">Exemplo com tempos ilustrativos. Os valores reais serão medidos no piloto.</p>
       </motion.section>
 
@@ -159,7 +162,9 @@ export default function Inicio() {
       <footer className="fundo-grelha text-white">
         <Padrao />
         <div className="mx-auto grid max-w-6xl gap-3 px-5 py-6 sm:grid-cols-2 lg:px-8">
-          <span className="font-titulo text-xl text-menta">Fila Zero</span>
+          <span className="text-menta">
+            <Logo altura={34} />
+          </span>
           <p className="text-xs text-white/80">Protótipo para a Expo Jovem 2026. Os nomes, as senhas e as horas são fictícios. Esta página não substitui um profissional de saúde.</p>
         </div>
       </footer>

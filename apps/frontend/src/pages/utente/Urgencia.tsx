@@ -23,6 +23,7 @@ export default function Urgencia() {
     <LayoutUtente
       titulo="Vá já à urgência"
       subtitulo="Não espere por marcação."
+      semSimbolo
       ilustracao={
         <div className="relative h-48 w-60">
           <Flutuar className="absolute bottom-0 left-0 -rotate-6">
