@@ -1,8 +1,10 @@
-# =============================================================================
-# Fila Zero: o que nunca sobe para o git
-# =============================================================================
+# ============================================
+# Filas Zero — .gitignore (raiz)
+# Regras comuns a todo o monorepo.
+# Regras específicas: apps/frontend/.gitignore e apps/backend/.gitignore
+# ============================================
 
-# --- Segredos (os modelos sao os .env.example, esses sobem) -------------------
+# --- Variáveis de ambiente / segredos (os .env.example sobem) ---
 .env
 .env.*
 **/.env
@@ -11,7 +13,40 @@
 *.pem
 *.key
 
-# --- Python (backend) --------------------------------------------------------
+# --- Sistema operativo ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Icon?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- Editores / IDEs ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.sw?
+*~
+
+# --- Node (frontend e package.json da raiz) ---
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+
+# --- Python (backend) ---
 **/.venv/
 **/venv/
 **/__pycache__/
@@ -20,7 +55,7 @@
 build/
 .eggs/
 
-# Testes, cobertura e ferramentas
+# --- Testes, cobertura e ferramentas ---
 **/.pytest_cache/
 .coverage
 .coverage.*
@@ -30,31 +65,16 @@ coverage.xml
 .ruff_cache/
 .tox/
 
-# --- Node (frontend) ---------------------------------------------------------
-**/node_modules/
-**/dist/
-**/dist-ssr/
-**/.vite/
-*.local
-
-# --- Logs ---------------------------------------------------------------------
+# --- Logs e temporários ---
 logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+tmp/
+.tmp/
 
-# --- Editores -----------------------------------------------------------------
-.vscode/*
-!.vscode/extensions.json
-.idea/
-*.swp
-*.swo
-*.sw?
+# --- Docker ---
+docker-compose.override.yml
 
-# --- Sistema ------------------------------------------------------------------
-.DS_Store
-._*
-Thumbs.db
-desktop.ini
+# --- Bases de dados locais ---
+*.sqlite
+*.sqlite3
+*.db

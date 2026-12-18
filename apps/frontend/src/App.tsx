@@ -1,122 +1,84 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { lazy, Suspense } from 'react'
+import { Link, Route, Routes } from 'react-router'
+import LayoutProfissional from './components/LayoutProfissional'
+import RotaProtegida from './components/RotaProtegida'
+import Inicio from './pages/Inicio'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Cada página só é descarregada quando é aberta: o telemóvel do utente não leva o código do hospital.
+const Balcao = lazy(() => import('./pages/hospital/Balcao'))
+const Demo = lazy(() => import('./pages/hospital/Demo'))
+const Direccao = lazy(() => import('./pages/hospital/Direccao'))
+const Enfermeiro = lazy(() => import('./pages/hospital/Enfermeiro'))
+const FilaEnfermeiro = lazy(() => import('./pages/hospital/FilaEnfermeiro'))
+const FilaMedico = lazy(() => import('./pages/hospital/FilaMedico'))
+const Login = lazy(() => import('./pages/hospital/Login'))
+const Medico = lazy(() => import('./pages/hospital/Medico'))
+const Medicos = lazy(() => import('./pages/hospital/Medicos'))
+const NovoRegisto = lazy(() => import('./pages/hospital/NovoRegisto'))
+const Ontem = lazy(() => import('./pages/hospital/Ontem'))
+const Pedidos = lazy(() => import('./pages/hospital/Pedidos'))
+const Sala = lazy(() => import('./pages/hospital/Sala'))
+const Avaliar = lazy(() => import('./pages/utente/Avaliar'))
+const EscolherHora = lazy(() => import('./pages/utente/EscolherHora'))
+const Marcar = lazy(() => import('./pages/utente/Marcar'))
+const MinhaSenha = lazy(() => import('./pages/utente/MinhaSenha'))
+const Urgencia = lazy(() => import('./pages/utente/Urgencia'))
 
+export default function App() {
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <Suspense fallback={<div className="min-h-dvh bg-fundo" />}>
+      <Routes>
+        {/* Utente */}
+        <Route path="/" element={<Inicio />} />
+        <Route path="/marcar" element={<Marcar />} />
+        <Route path="/marcar/hora" element={<EscolherHora />} />
+        <Route path="/urgencia" element={<Urgencia />} />
+        <Route path="/senha/:codigo?" element={<MinhaSenha />} />
+        <Route path="/avaliar/:codigo?" element={<Avaliar />} />
 
-      <div className="ticks"></div>
+        {/* Ecrãs abertos */}
+        <Route path="/sala/:unidadeId?" element={<Sala />} />
+        <Route path="/demo" element={<Demo />} />
+        <Route path="/entrar" element={<Login />} />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {/* Hospital: um só layout (e um só WebSocket) para todas as páginas */}
+        <Route element={<RotaProtegida papeis={['balcao', 'enfermeiro', 'medico', 'direccao']} />}>
+          <Route element={<LayoutProfissional />}>
+            <Route element={<RotaProtegida papeis={['balcao']} />}>
+              <Route path="/balcao" element={<Balcao />} />
+              <Route path="/balcao/novo" element={<NovoRegisto />} />
+            </Route>
+            <Route element={<RotaProtegida papeis={['enfermeiro']} />}>
+              <Route path="/enfermeiro" element={<Enfermeiro />} />
+              <Route path="/enfermeiro/fila" element={<FilaEnfermeiro />} />
+            </Route>
+            <Route element={<RotaProtegida papeis={['medico']} />}>
+              <Route path="/medico" element={<Medico />} />
+              <Route path="/medico/fila" element={<FilaMedico />} />
+              <Route path="/medico/pedidos" element={<Pedidos />} />
+            </Route>
+            <Route element={<RotaProtegida papeis={['direccao']} />}>
+              <Route path="/direccao" element={<Direccao />} />
+              <Route path="/direccao/medicos" element={<Medicos />} />
+              <Route path="/direccao/ontem" element={<Ontem />} />
+            </Route>
+          </Route>
+        </Route>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        <Route
+          path="*"
+          element={
+            <div className="grid min-h-dvh place-items-center bg-fundo p-6 text-center">
+              <div>
+                <h1 className="text-4xl">Página não encontrada</h1>
+                <Link to="/" className="mt-4 inline-block text-sm font-semibold underline">
+                  Voltar ao início
+                </Link>
+              </div>
+            </div>
+          }
+        />
+      </Routes>
+    </Suspense>
   )
 }
-
-export default App

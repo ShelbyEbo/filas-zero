@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment variables (Vite)
+.env
+.env.*
+!.env.example
+
+# Build / tooling caches
+coverage
+.vite
+*.tsbuildinfo
+.eslintcache
