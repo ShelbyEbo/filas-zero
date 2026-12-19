@@ -43,7 +43,9 @@ Os códigos dos sinais de perigo (`src/lib/vocabulario.ts`) são os de `apps/bac
 | `confirmarChegada` · `registar` | `POST /chegadas` (modo `senha` · `manual`; `sinal_perigo` avisa o enfermeiro) | balcão |
 | `registar` com `episodio_id` | `POST /episodios/{id}/utente`: corrigir os dados e o grupo prioritário | balcão |
 | `proximaSenha` | `GET /unidades/{id}/proxima-senha` | balcão |
-| `painel` | `GET /painel/{id}?dia=` (ontem) + pedidos de exame | direcção |
+| `painel` | `GET /painel/{id}?dia=` (ontem) + `GET /painel/{id}/previsao` + pedidos de exame | direcção |
+| `municipios` | `GET /painel/municipios` (maquete do Ministério) | direcção |
+| `unidade` · `unidades` | também `nivel_nome` e `modulos` (`marcacao`, `exames`, `dar_tempo`) do perfil do nível | público |
 | `profissionais` · `estadoProfissional` | `GET /unidades/{id}/profissionais` · `POST /profissionais/{id}/estado` `{activo}` | direcção |
 | `cadastrarProfissional` | `POST /profissionais` `{nome, especialidade, consultorio}` → utilizador e palavra-passe temporária (só nesta resposta) | direcção |
 | `configConsulta` | `GET /config/consulta` (motivos e destinos de `config/`) | hospital |

@@ -18,7 +18,7 @@ from app.config import PASTA_CONFIG, regras_clinicas
 from app.enums import Circuito, EstadoExame, Papel
 from app.enums import EstadoEpisodio as E
 from app.erros import NaoEncontrado
-from app.services import episodios, relogio
+from app.services import episodios, perfis, relogio
 
 # Ate onde mostra o ecra da sala.
 SALA_ANTERIORES = 4
@@ -196,6 +196,8 @@ def unidade(db: Session, unidade_id: int) -> dict:
         "nome": u.nome,
         "municipio": u.municipio,
         "nivel": u.nivel,
+        "nivel_nome": perfis.nome_do_nivel(u.nivel),
+        "modulos": perfis.modulos(u),
         "urgencia_24h": u.nivel >= 3,
         "especialidades": list(especialidades),
         "consultorios": list(consultorios),

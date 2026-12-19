@@ -139,6 +139,8 @@ models.py  as 13 tabelas
 | `GET /episodios/acesso/{codigo_acesso}` | público | Estado, posição e hora estimada do utente |
 | `POST /avaliacoes` | público | Avaliação anónima |
 | `GET /painel/{unidade_id}?dia=` | direcção | Indicadores, sectores, alertas |
+| `GET /painel/{unidade_id}/previsao?dia=` | direcção | Chegadas previstas por hora (média do mesmo dia nas últimas 8 semanas) |
+| `GET /painel/municipios?dia=` | direcção | Maquete do painel do Ministério: totais por município, motivos com menos de 5 casos escondidos |
 | `GET /unidades`, `GET /unidades/{id}` | público | Unidades, especialidades e consultórios |
 | `GET /unidades/{id}/sala` | público | Ecrã da sala: só senha e consultório |
 | `GET /unidades/{id}/dia` | hospital | Todos os episódios de hoje, com lugar, previsão, médico e último exame |
@@ -212,6 +214,8 @@ Riscos que ficam: o comentário livre da avaliação pode conter o que o utente 
 - **Consultório parado** = fila com gente e sem movimento há 30 min (valor nosso).
 - **O médico também muda a prioridade** de quem já foi triado (`POST /episodios/{id}/prioridade`). A regra 8 fica: o sistema nunca a muda sozinho; é sempre uma pessoa, e a auditoria guarda a anterior e a nova.
 - **`AlertaUrgente` com `motivo`** para os avisos ao enfermeiro (sinal de perigo no balcão, utente que piorou, reavaliação), em vez de um quinto evento; o aviso fica em `episodios.aviso` até à triagem seguinte.
+- **Perfis por nível** (`config/perfis_unidade.yaml`, fase 13): o nível 1 (posto) não tem laboratório, por isso não pede exames nem tem «Dá Tempo»; os níveis 2 e 3 têm tudo. `unidades.modulos` sobrepõe o perfil (ex. `{"marcacao": false}` tira a unidade das vagas). Sem o ficheiro, vale o nível 2.
+- **Painel por município** aberto à direcção, porque ainda não há papel do Ministério (é uma maquete).
 - **Destino e notas da consulta** em `atendimentos` (`config/destinos.json`, a validar). As notas são dados clínicos: nunca vão para a auditoria.
 - **Ligação ao frontend**: rotas de leitura em `routers/vistas.py` (e `services/vistas.py`), fora da árvore do guia. O médico autoriza ou recusa o exame (pedido pelo `ESTRUTURA.md`); a triagem guarda oxigénio e pulso; com temperatura ≥ 37,5 °C (`febre_a_partir_de_c`, a validar) a triagem conta o sintoma febre para o «Dá Tempo».
 
@@ -219,6 +223,6 @@ Riscos que ficam: o comentário livre da avaliação pode conter o que o utente 
 
 Do guia (para a equipa e um profissional de saúde): tempos-alvo e o alvo de 15 min do circuito rápido; sinais de perigo e perguntas da pré-triagem (a lista actual é uma proposta); idade de idoso e `crianca_colo`; redução de 30 min; quota 60/40; motivos do painel; formato do callback USSD de cada operadora.
 
-Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; opcionais da fase 13 (perfis por nível, previsão, painel por município) por fazer.
+Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; a previsão precisa de histórico (o seed não cria semanas passadas, por isso na demonstração aparece vazia); o painel por município ainda não tem papel próprio.
 
 Do frontend: o cadastro de médicos não guarda horário nem email e não envia convite (ver `apps/frontend/API.md`).

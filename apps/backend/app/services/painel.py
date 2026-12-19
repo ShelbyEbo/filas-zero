@@ -224,3 +224,42 @@ def indicadores(db: Session, unidade: models.Unidade, dia: date | None = None) -
         "alertas": _alertas(linhas, fila_com_gente, agora),
         "por_motivo": _por_motivo(linhas, unidade.municipio),
     }
+
+
+# --- Painel por municipio (fase 13, maquete para o Ministerio) ---------------------------
+
+
+def por_municipio(db: Session, dia: date | None = None) -> dict:
+    """Somas por municipio, sem nada que identifique pessoas.
+
+    So totais e medias. Os motivos abaixo de 5 casos escondem-se, como no painel
+    da unidade, mas aqui depois de somar as unidades do municipio.
+    """
+    dia = dia or episodios.dia_luanda(relogio.agora())
+    grupos: dict[str, list[models.Unidade]] = defaultdict(list)
+    for u in db.scalars(select(models.Unidade).order_by(models.Unidade.municipio, models.Unidade.id)):
+        grupos[u.municipio].append(u)
+
+    municipios = []
+    for municipio, unidades in grupos.items():
+        linhas = [l for u in unidades for l in _carregar(db, u.id, dia)]
+        chegaram = [l for l in linhas if l.ep.hora_chegada is not None]
+        estados = Counter(l.ep.estado for l in linhas)
+        ate_medico = [_minutos(l.ep.hora_chegada, l.ep.hora_chamada) for l in chegaram]
+        alvo = _dentro_do_alvo(linhas, regras_clinicas())
+        chamados = sum(c["chamados"] for cor, c in alvo.items() if cor != Prioridade.vermelho.value)
+        dentro = sum(c["dentro"] or 0 for cor, c in alvo.items() if cor != Prioridade.vermelho.value)
+        municipios.append(
+            {
+                "municipio": municipio,
+                "unidades": [{"id": u.id, "nome": u.nome, "nivel": u.nivel} for u in unidades],
+                "chegadas": len(chegaram),
+                "concluidos": estados[E.concluido.value],
+                "desistencias": estados[E.desistiu.value],
+                "faltas": estados[E.faltou.value],
+                "espera_media_medico_min": _media(ate_medico),
+                "dentro_do_tempo_alvo_pct": round(100 * dentro / chamados, 1) if chamados else None,
+                "por_motivo": _por_motivo(linhas, municipio),
+            }
+        )
+    return {"dia": dia.isoformat(), "semana": semana_iso(dia), "municipios": municipios}

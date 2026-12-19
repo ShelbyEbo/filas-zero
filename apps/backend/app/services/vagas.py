@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.enums import EstadoVaga, TipoVaga
 from app.erros import ConflitoVaga, NaoEncontrado
-from app.services import relogio
+from app.services import perfis, relogio
 
 # Estados em que uma vaga ainda pode ser reservada ou ocupada.
 _DISPONIVEIS = (EstadoVaga.livre.value, EstadoVaga.libertada.value)
@@ -210,6 +210,11 @@ def listar_para_marcacao(
         .join(models.Unidade, models.Unidade.id == models.Vaga.unidade_id)
         .where(_filtro_disponivel(TipoVaga.marcacao), models.Vaga.inicio >= relogio.agora())
     )
+    sem_marcacao = [
+        u.id for u in db.scalars(select(models.Unidade)) if not perfis.tem(u, "marcacao")
+    ]
+    if sem_marcacao:
+        consulta = consulta.where(models.Unidade.id.not_in(sem_marcacao))
     if especialidade:
         consulta = consulta.where(models.Vaga.especialidade == especialidade)
     if municipio:

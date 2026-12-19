@@ -24,6 +24,9 @@ export interface Unidade {
   nome: string
   municipio?: string | null
   nivel?: number // 1 posto, 2 centro de saúde, 3 hospital
+  nivel_nome?: string | null
+  /** Módulos do nível da unidade (config/perfis_unidade.yaml). */
+  modulos?: { marcacao: boolean; exames: boolean; dar_tempo: boolean }
   distancia_km?: number | null
   urgencia_24h?: boolean
   especialidades?: string[]
@@ -213,6 +216,22 @@ export interface Painel {
   exames_por_autorizar: number
   chegadas_ontem: { hora: number; total: number }[]
   tempo_por_etapa: { etapa: string; minutos: number }[]
+  /** Média do mesmo dia da semana nas últimas semanas (0 semanas: sem histórico). */
+  previsao_hoje: { hora: number; total: number }[]
+  previsao_semanas: number
+}
+
+/** Maquete do painel do Ministério: só totais por município. */
+export interface PainelMunicipio {
+  municipio: string
+  unidades: { id: number; nome: string; nivel: number }[]
+  chegadas: number
+  concluidos: number
+  desistencias: number
+  faltas: number
+  espera_media_medico_min: number | null
+  dentro_do_tempo_alvo_pct: number | null
+  por_motivo: { motivo: string; total: number | null; oculto: boolean }[]
 }
 
 export interface ConfigConsulta {

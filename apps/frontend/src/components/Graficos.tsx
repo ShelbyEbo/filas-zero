@@ -74,8 +74,8 @@ export function PrevisaoLimite({ episodios, agora }: { episodios: EpisodioFila[]
 }
 
 /** Linha com área: chegadas por hora, com o pico assinalado. */
-export function Chegadas({ dados, alto = 170 }: { dados: Painel['chegadas_ontem']; alto?: number }) {
-  if (!dados.length) return <p className="py-8 text-center text-sm text-suave">Sem chegadas registadas ontem.</p>
+export function Chegadas({ dados, alto = 170, vazio = 'Sem chegadas registadas ontem.' }: { dados: Painel['chegadas_ontem']; alto?: number; vazio?: string }) {
+  if (!dados.length) return <p className="py-8 text-center text-sm text-suave">{vazio}</p>
   const L = 320
   const H = alto
   const m = { e: 22, d: 8, t: 14, b: 18 }

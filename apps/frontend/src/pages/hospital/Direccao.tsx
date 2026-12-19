@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ChartLine, CircleCheck, Clock, Stethoscope, TestTubeDiagonal, Users } from 'lucide-react'
+import { CalendarClock, ChartLine, CircleCheck, Clock, MapPinned, Stethoscope, TestTubeDiagonal, Users } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../api/client'
 import { Chegadas, PrevisaoLimite, TempoPorEtapa } from '../../components/Graficos'
@@ -113,7 +113,54 @@ export default function Direccao() {
       </div>
 
       <GraficosOntem painel={painel} className="mt-4" />
+      <PorMunicipio className="mt-4" />
     </>
+  )
+}
+
+/** Maquete do painel do Ministério: totais por município, motivos com menos de 5 casos escondidos. */
+export function PorMunicipio({ className }: { className?: string }) {
+  const m = useCarregar('municipios', () => api.municipios())
+  return (
+    <Cartao className={cx('p-4', className)}>
+      <TituloCartao icone={MapPinned}>Hoje, por município (maquete do Ministério)</TituloCartao>
+      {m.erro ? (
+        <ErroBloco mensagem={m.erro} aoTentar={m.recarregar} />
+      ) : !m.dados ? (
+        <Esqueleto className="mt-3" linhas={3} />
+      ) : (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-suave">
+              <tr>
+                <th className="py-2 pr-3 font-medium">Município</th>
+                <th className="py-2 pr-3 font-medium">Unidades</th>
+                <th className="py-2 pr-3 text-right font-medium">Chegadas</th>
+                <th className="py-2 pr-3 text-right font-medium">Atendidos</th>
+                <th className="py-2 pr-3 text-right font-medium">Espera até ao médico</th>
+                <th className="py-2 pr-3 text-right font-medium">Dentro do tempo</th>
+                <th className="py-2 font-medium">Motivos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {m.dados.map((x) => (
+                <tr key={x.municipio} className="border-t border-linha align-top">
+                  <td className="py-2 pr-3 font-semibold">{x.municipio}</td>
+                  <td className="py-2 pr-3 text-suave">{x.unidades.length}</td>
+                  <td className="py-2 pr-3 text-right">{x.chegadas}</td>
+                  <td className="py-2 pr-3 text-right">{x.concluidos}</td>
+                  <td className="py-2 pr-3 text-right">{x.espera_media_medico_min == null ? '—' : `${Math.round(x.espera_media_medico_min)} min`}</td>
+                  <td className="py-2 pr-3 text-right">{x.dentro_do_tempo_alvo_pct == null ? '—' : `${x.dentro_do_tempo_alvo_pct}%`}</td>
+                  <td className="py-2 text-suave">
+                    {x.por_motivo.length ? x.por_motivo.map((p) => `${p.motivo.replace(/_/g, ' ')} ${p.oculto ? '(<5)' : p.total}`).join(' · ') : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Cartao>
   )
 }
 
@@ -152,7 +199,16 @@ export function EstadoMedico({ estado }: { estado: Profissional['estado'] }) {
 export function GraficosOntem({ painel, className }: { painel: ReturnType<typeof useCarregar<Awaited<ReturnType<typeof api.painel>>>>; className?: string }) {
   if (painel.erro) return <ErroBloco mensagem={painel.erro} aoTentar={painel.recarregar} />
   return (
-    <div className={cx('grid gap-4 lg:grid-cols-2', className)}>
+    <div className={cx('grid gap-4 lg:grid-cols-3', className)}>
+      <Cartao className="p-4">
+        <TituloCartao icone={CalendarClock}>Procura prevista para hoje</TituloCartao>
+        <div className="mt-3">
+          {painel.dados ? <Chegadas dados={painel.dados.previsao_hoje} vazio="Ainda sem histórico para prever." /> : <Esqueleto linhas={4} />}
+        </div>
+        {!!painel.dados?.previsao_semanas && (
+          <p className="mt-2 text-xs text-suave">Média do mesmo dia nas últimas {painel.dados.previsao_semanas} semanas.</p>
+        )}
+      </Cartao>
       <Cartao className="p-4">
         <TituloCartao icone={ChartLine}>Chegadas de ontem</TituloCartao>
         <div className="mt-3">{painel.dados ? <Chegadas dados={painel.dados.chegadas_ontem} /> : <Esqueleto linhas={4} />}</div>

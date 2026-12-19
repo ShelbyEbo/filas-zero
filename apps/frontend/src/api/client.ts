@@ -20,6 +20,7 @@ import type {
   Fila,
   Marcacao,
   Painel,
+  PainelMunicipio,
   PassoPercurso,
   PedidoExame,
   Prioridade,
@@ -174,6 +175,8 @@ interface UnidadeApi {
   nome: string
   municipio: string
   nivel: number
+  nivel_nome: string | null
+  modulos: { marcacao: boolean; exames: boolean; dar_tempo: boolean }
   urgencia_24h: boolean
   especialidades: string[]
   consultorios: string[]
@@ -510,12 +513,17 @@ export const api = {
     const hoje = await get<{ dia: string }>(`/painel/${unidadeId}`)
     const ontem = await get<{ chegadas_por_hora: Record<string, number>; espera_por_sector_min: Record<string, number | null> }>(`/painel/${unidadeId}${qs({ dia: diaAnterior(hoje.dia) })}`)
     const pedidos = await get<ExameApi[]>(`/unidades/${unidadeId}/exames`)
+    const previsao = await get<{ chegadas_por_hora: Record<string, number>; semanas_usadas: number }>(`/painel/${unidadeId}/previsao`)
     return {
+      previsao_hoje: Object.entries(previsao.chegadas_por_hora).map(([h, total]) => ({ hora: Number(h), total })),
+      previsao_semanas: previsao.semanas_usadas,
       exames_por_autorizar: pedidos.filter((p) => p.estado === 'pedido').length,
       chegadas_ontem: Object.entries(ontem.chegadas_por_hora).map(([h, total]) => ({ hora: Number(h), total })),
       tempo_por_etapa: Object.entries(ontem.espera_por_sector_min).map(([etapa, minutos]) => ({ etapa: ETAPAS[etapa] ?? etapa, minutos: minutos ?? 0 })),
     }
   },
+  /** Maquete do painel do Ministério (por agora aberto à direcção). */
+  municipios: async (): Promise<PainelMunicipio[]> => (await get<{ municipios: PainelMunicipio[] }>('/painel/municipios')).municipios,
   profissionais: async (unidadeId: number) => (await get<ProfissionalApi[]>(`/unidades/${unidadeId}/profissionais`)).map(paraProfissional),
   /** Cria o médico, já activo. A palavra-passe temporária só vem nesta resposta: a direcção entrega-a. */
   cadastrarProfissional: async (d: NovoProfissional) => {

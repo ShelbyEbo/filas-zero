@@ -1,0 +1,21 @@
+# Modulos de cada nivel de unidade (fase 13, opcional). A validar com a equipa.
+# Uma unidade pode ligar ou desligar um modulo em `unidades.modulos` (JSON),
+# por exemplo {"exames": false}. Sem nivel conhecido, vale o nivel 2.
+#
+# marcacao   vagas de marcacao pela web, USSD e WhatsApp
+# exames     pedir exames na triagem (laboratorio)
+# dar_tempo  o «Da Tempo» sugere exames enquanto o utente espera (precisa de exames)
+niveis:
+  1:
+    nome: Posto de saude
+    modulos: {marcacao: true, exames: false, dar_tempo: false}
+  2:
+    nome: Centro de saude
+    modulos: {marcacao: true, exames: true, dar_tempo: true}
+  3:
+    nome: Hospital
+    modulos: {marcacao: true, exames: true, dar_tempo: true}
+
+# Previsao da procura (services/previsao.py): media das ultimas semanas.
+previsao:
+  semanas: 8

@@ -49,7 +49,7 @@ from app.enums import (
     TipoVaga,
 )
 from app.erros import NaoEncontrado, RegraNegocio, TransicaoInvalida
-from app.services import adiantar, motor_fila, prioridade_grupo, relogio, vagas
+from app.services import adiantar, motor_fila, perfis, prioridade_grupo, relogio, vagas
 from app.services.auditoria import auditar
 
 E = EstadoEpisodio
@@ -741,7 +741,10 @@ def triar(
         sintomas=sintomas_da_triagem(sintomas, triagem.temperatura),
         hora_estimada=lugar.hora_estimada if lugar else None,
         agora=relogio.agora(),
-        exames_config=regras_clinicas().get("exames", {}),
+        # Unidade sem «Da Tempo» (nivel 1, sem laboratorio): nada a sugerir.
+        exames_config=regras_clinicas().get("exames", {})
+        if perfis.tem(db.get(models.Unidade, episodio.unidade_id), "dar_tempo")
+        else {},
         exames_pedidos=pedidos,
     )
     return triagem, sugestoes
@@ -771,6 +774,7 @@ def pedir_exame(
     """Quem pede e sempre o enfermeiro; a sugestao do sistema fica registada."""
     if E(episodio.estado) not in ESTADOS_ACTIVOS:
         raise TransicaoInvalida("o episodio ja nao esta na unidade", {"episodio_id": episodio.id})
+    perfis.exigir(db.get(models.Unidade, episodio.unidade_id), "exames")
     exame = models.Exame(
         episodio_id=episodio.id,
         tipo=tipo.strip().lower(),
