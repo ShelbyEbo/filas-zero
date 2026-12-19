@@ -270,6 +270,22 @@ def alerta_urgente(episodio: models.Episodio, prioridade: Prioridade | str) -> N
 
 
 @_seguro
+def aviso_enfermeiro(episodio: models.Episodio, motivo: str) -> None:
+    """AlertaUrgente (so hospital) com `motivo`: sinal de perigo no balcao, utente
+    que piorou ou reavaliacao pedida pela direccao. Sem nome: so a senha."""
+    _publicar(
+        episodio.unidade_id,
+        EventoTempoReal.AlertaUrgente,
+        hospital={
+            "episodio_id": episodio.id,
+            "senha": episodio.senha,
+            "prioridade": episodio.triagem.prioridade if episodio.triagem else None,
+            "motivo": str(motivo),
+        },
+    )
+
+
+@_seguro
 def resultado_pronto(db: Session, exame: models.Exame) -> None:
     """ResultadoPronto (so hospital). O resultado em si nao vai no evento."""
     ep = db.get(models.Episodio, exame.episodio_id)

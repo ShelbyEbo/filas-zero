@@ -11,11 +11,12 @@ from sqlalchemy.orm import Session
 from app import models
 from app.auth import Sessao
 from app.deps import exigir_papel, obter_db
-from app.enums import EstadoEpisodio, Papel
+from app.enums import PRIORIDADES_URGENTES, EstadoEpisodio, MotivoAviso, Papel, Prioridade
 from app.erros import NaoEncontrado, TransicaoInvalida
 from app.schemas import (
     ExameDoUtente,
     PedidoConcluir,
+    PedidoPrioridade,
     PedidoTriagem,
     RespostaAcesso,
     RespostaEstado,
@@ -105,10 +106,53 @@ def concluir(
 ) -> RespostaEstado:
     ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
     episodios.concluir(
-        db, ep, motivo_confirmado=pedido.motivo_confirmado, medico_id=quem.utilizador_id
+        db,
+        ep,
+        motivo_confirmado=pedido.motivo_confirmado,
+        destino=pedido.destino,
+        notas=pedido.notas,
+        medico_id=quem.utilizador_id,
     )
     db.commit()
     tempo_real.fila_actualizada(db, ep.unidade_id)
+    return _estado(ep)
+
+
+@router.post("/episodios/{episodio_id}/prioridade", response_model=RespostaEstado)
+def mudar_prioridade(
+    episodio_id: int,
+    pedido: PedidoPrioridade,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.medico)),
+) -> RespostaEstado:
+    """O medico muda a cor de um utente ja triado (auditado: anterior e nova)."""
+    ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
+    anterior, nova = episodios.mudar_prioridade(
+        db, ep, prioridade=pedido.prioridade, medico_id=quem.utilizador_id
+    )
+    db.commit()
+    if nova != anterior:
+        tempo_real.fila_actualizada(db, ep.unidade_id)
+        if Prioridade(nova) in PRIORIDADES_URGENTES and ep.estado == EstadoEpisodio.triado.value:
+            tempo_real.alerta_urgente(ep, nova)
+    return _estado(ep)
+
+
+@router.post("/episodios/{episodio_id}/reavaliar", response_model=RespostaEstado)
+def pedir_reavaliacao(
+    episodio_id: int,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.direccao)),
+) -> RespostaEstado:
+    """A direccao pede ao enfermeiro que reveja quem vai passar do limite."""
+    ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
+    novo = episodios.avisar_enfermeiro(
+        db, ep, motivo=MotivoAviso.reavaliar, utilizador_id=quem.utilizador_id, papel=quem.papel
+    )
+    db.commit()
+    if novo:
+        tempo_real.fila_actualizada(db, ep.unidade_id)
+        tempo_real.aviso_enfermeiro(ep, MotivoAviso.reavaliar)
     return _estado(ep)
 
 
@@ -172,6 +216,19 @@ def _exame_do_utente(db: Session, episodio_id: int) -> ExameDoUtente | None:
     return ExameDoUtente(
         tipo=ultimo.tipo, nome=vistas.tipos_nome(ultimo.tipo), estado=ultimo.estado
     )
+
+
+@router.post("/episodios/acesso/{codigo_acesso}/pior", response_model=RespostaEstado)
+def utente_piorou(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaEstado:
+    """O utente diz que piorou: o enfermeiro recebe o aviso (so a senha, sem nome).
+    Repetir dentro de 10 min nao volta a tocar no hospital."""
+    ep = _por_codigo(db, codigo_acesso)
+    novo = episodios.avisar_enfermeiro(db, ep, motivo=MotivoAviso.piorou)
+    db.commit()
+    if novo:
+        tempo_real.fila_actualizada(db, ep.unidade_id)
+        tempo_real.aviso_enfermeiro(ep, MotivoAviso.piorou)
+    return _estado(ep)
 
 
 @router.post("/episodios/acesso/{codigo_acesso}/desistir", response_model=RespostaEstado)

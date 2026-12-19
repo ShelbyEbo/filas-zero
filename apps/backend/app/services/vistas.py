@@ -167,6 +167,8 @@ def _linha(
         "chamado_em": ep.hora_chamada,
         "inicio_consulta": atendimento.inicio if atendimento else None,
         "atendido_em": atendimento.fim if atendimento else None,
+        "aviso": ep.aviso,
+        "aviso_em": ep.aviso_em,
     }
 
 
@@ -367,3 +369,9 @@ def motivos() -> list[dict]:
 
 def tipos_nome(tipo: str) -> str:
     return _info_exame(tipo)["nome"]
+
+
+def destinos() -> list[dict]:
+    """Destinos no fim da consulta (config/destinos.json)."""
+    with open(PASTA_CONFIG / "destinos.json", encoding="utf-8") as f:
+        return [{"codigo": d["codigo"], "nome": d["descricao"]} for d in json.load(f)["destinos"]]

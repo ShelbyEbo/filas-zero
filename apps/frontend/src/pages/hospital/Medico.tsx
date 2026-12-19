@@ -7,7 +7,7 @@ import CartaoUtente from '../../components/CartaoUtente'
 import CorPrioridade, { PontoPrioridade } from '../../components/CorPrioridade'
 import { TesteRapido } from '../../components/ilustracoes/Ilustracoes'
 import { Cabecalho } from '../../components/LayoutProfissional'
-import { Avatar, Botao, Cartao, ErroBloco, Esqueleto, Seleccao, TituloCartao, Vazio } from '../../components/ui'
+import { AreaTexto, Avatar, Botao, Cartao, ErroBloco, Esqueleto, Seleccao, TituloCartao, Vazio } from '../../components/ui'
 import { cx } from '../../lib/cx'
 import { mensagemErro, useCarregar } from '../../hooks/useFila'
 import { useAvisos, useEventos, useSessao, useUnidade } from '../../lib/contextos'
@@ -109,6 +109,7 @@ export default function Medico() {
 function FichaConsulta({ ep, aoMudar }: { ep: EpisodioDetalhe; aoMudar: () => void }) {
   const { avisar } = useAvisos()
   const config = useCarregar('config-consulta', api.configConsulta)
+  const [notas, setNotas] = useState('')
   const [motivo, setMotivo] = useState('')
   const [destino, setDestino] = useState('')
   const [aGuardar, setAGuardar] = useState<string | null>(null)
@@ -134,7 +135,7 @@ function FichaConsulta({ ep, aoMudar }: { ep: EpisodioDetalhe; aoMudar: () => vo
   const atendido = () =>
     accao(
       'atendido',
-      () => api.actualizarEpisodio(ep.id, { estado: 'atendido', motivo_confirmado: motivo || undefined, destino: destino || undefined }),
+      () => api.actualizarEpisodio(ep.id, { estado: 'atendido', notas, motivo_confirmado: motivo || undefined, destino: destino || undefined }),
       `${ep.senha} atendido`,
       'A senha saiu da lista de espera em todos os ecrãs.',
     )
@@ -188,7 +189,8 @@ function FichaConsulta({ ep, aoMudar }: { ep: EpisodioDetalhe; aoMudar: () => vo
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <AreaTexto rotulo="Notas da consulta" className="mt-5" placeholder="Escreva aqui" value={notas} onChange={(e) => setNotas(e.target.value)} />
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Seleccao rotulo="Motivo confirmado" value={motivo} onChange={(e) => setMotivo(e.target.value)}>
           <option value="">Escolher</option>
           {config.dados?.motivos.map((m) => (
@@ -201,7 +203,9 @@ function FichaConsulta({ ep, aoMudar }: { ep: EpisodioDetalhe; aoMudar: () => vo
           <Seleccao rotulo="Destino" value={destino} onChange={(e) => setDestino(e.target.value)}>
             <option value="">Escolher</option>
             {config.dados.destinos.map((d) => (
-              <option key={d}>{d}</option>
+              <option key={d.codigo} value={d.codigo}>
+                {d.nome}
+              </option>
             ))}
           </Seleccao>
         )}

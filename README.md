@@ -149,7 +149,11 @@ models.py  as 13 tabelas
 | `GET /chegadas/procurar?q=`, `GET /unidades/{id}/proxima-senha` | balcão | Procurar por senha ou documento; próxima senha |
 | `POST /episodios/acesso/{codigo}/desistir` | público (com o código) | O utente cancela (antes de chegar) ou desiste |
 | `GET /unidades/{id}/profissionais`, `POST /profissionais/{id}/estado` | direcção | Equipa; activo ou não muda a previsão |
-| `GET /config/consulta` | hospital | Motivos de conclusão |
+| `GET /config/consulta` | hospital | Motivos e destinos da consulta |
+| `POST /episodios/{id}/prioridade` | médico | Muda a cor de quem já foi triado (auditado) |
+| `POST /episodios/{id}/reavaliar`, `POST /episodios/acesso/{codigo}/pior` | direcção · utente | Aviso ao enfermeiro (`AlertaUrgente` com `motivo`) |
+| `POST /episodios/{id}/utente` | balcão | Corrige os dados do utente e o grupo prioritário |
+| `POST /profissionais` | direcção | Cadastra um médico; devolve o utilizador e a palavra-passe temporária |
 | `POST /simulador/mensagem` | público (modo simulador) | Simuladores de WhatsApp e USSD |
 | `POST /ussd` | operadora | Callback USSD (`CON`/`END`, ≤ 160 caracteres) |
 | `GET/POST /webhooks/whatsapp` | Meta | Verificação e mensagens |
@@ -206,6 +210,9 @@ Riscos que ficam: o comentário livre da avaliação pode conter o que o utente 
 - **Vermelho e laranja**: um espontâneo triado com estas cores liberta a vaga que tinha ocupado.
 - **Fila única por unidade** (secção 5.1): um pediatra chama o próximo da fila geral.
 - **Consultório parado** = fila com gente e sem movimento há 30 min (valor nosso).
+- **O médico também muda a prioridade** de quem já foi triado (`POST /episodios/{id}/prioridade`). A regra 8 fica: o sistema nunca a muda sozinho; é sempre uma pessoa, e a auditoria guarda a anterior e a nova.
+- **`AlertaUrgente` com `motivo`** para os avisos ao enfermeiro (sinal de perigo no balcão, utente que piorou, reavaliação), em vez de um quinto evento; o aviso fica em `episodios.aviso` até à triagem seguinte.
+- **Destino e notas da consulta** em `atendimentos` (`config/destinos.json`, a validar). As notas são dados clínicos: nunca vão para a auditoria.
 - **Ligação ao frontend**: rotas de leitura em `routers/vistas.py` (e `services/vistas.py`), fora da árvore do guia. O médico autoriza ou recusa o exame (pedido pelo `ESTRUTURA.md`); a triagem guarda oxigénio e pulso; com temperatura ≥ 37,5 °C (`febre_a_partir_de_c`, a validar) a triagem conta o sintoma febre para o «Dá Tempo».
 
 ## Pontos em aberto
@@ -214,4 +221,4 @@ Do guia (para a equipa e um profissional de saúde): tempos-alvo e o alvo de 15 
 
 Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; opcionais da fase 13 (perfis por nível, previsão, painel por município) por fazer.
 
-Do frontend (sem rota ainda, ver `apps/frontend/API.md`): mudar a prioridade no consultório, «avisar a enfermeira» da direcção, «sinto-me pior», cadastrar médicos, corrigir um registo, notas e destino da consulta, e o alerta de sinal de perigo dado no balcão.
+Do frontend: o cadastro de médicos não guarda horário nem email e não envia convite (ver `apps/frontend/API.md`).

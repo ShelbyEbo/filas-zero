@@ -31,7 +31,8 @@ Os códigos dos sinais de perigo (`src/lib/vocabulario.ts`) são os de `apps/bac
 | `chamarProximo(…, 'triagem')` | escolhe o primeiro `presente` da fila (não grava) | enfermeiro |
 | `sala` | `GET /unidades/{id}/sala` (só senha e consultório) + `WS /ws/sala/{id}` | público |
 | `episodio` | `GET /episodios/{id}` | hospital |
-| `actualizarEpisodio` | `POST /episodios/{id}/iniciar` · `POST /episodios/{id}/concluir` (motivo obrigatório) | médico |
+| `actualizarEpisodio` | `POST /episodios/{id}/iniciar` · `POST /episodios/{id}/concluir` (motivo obrigatório; destino e notas opcionais) · `POST /episodios/{id}/prioridade` | médico |
+| `reavaliar` | `POST /episodios/{id}/reavaliar`: aviso ao enfermeiro | direcção |
 | `triagem` · `simularTriagem` | `POST /episodios/{id}/triagem` · `…/triagem/simular` (não grava) | enfermeiro |
 | `tiposExame` | `GET /exames/tipos` | público |
 | `pedirExame` | `POST /exames` | enfermeiro |
@@ -39,24 +40,26 @@ Os códigos dos sinais de perigo (`src/lib/vocabulario.ts`) são os de `apps/bac
 | `guardarResultado` | `POST /exames/{id}/resultado` | enfermeiro |
 | `pedidosExame` | `GET /unidades/{id}/exames` | médico, enfermeiro, direcção |
 | `procurarChegada` | `GET /chegadas/procurar?q=` (senha ou nº do documento) | balcão |
-| `confirmarChegada` · `registar` | `POST /chegadas` (modo `senha` · `manual`) | balcão |
+| `confirmarChegada` · `registar` | `POST /chegadas` (modo `senha` · `manual`; `sinal_perigo` avisa o enfermeiro) | balcão |
+| `registar` com `episodio_id` | `POST /episodios/{id}/utente`: corrigir os dados e o grupo prioritário | balcão |
 | `proximaSenha` | `GET /unidades/{id}/proxima-senha` | balcão |
 | `painel` | `GET /painel/{id}?dia=` (ontem) + pedidos de exame | direcção |
 | `profissionais` · `estadoProfissional` | `GET /unidades/{id}/profissionais` · `POST /profissionais/{id}/estado` `{activo}` | direcção |
-| `configConsulta` | `GET /config/consulta` (motivos de `config/motivos.json`) | hospital |
+| `cadastrarProfissional` | `POST /profissionais` `{nome, especialidade, consultorio}` → utilizador e palavra-passe temporária (só nesta resposta) | direcção |
+| `configConsulta` | `GET /config/consulta` (motivos e destinos de `config/`) | hospital |
 | `unidades` · `unidade` | `GET /unidades` · `GET /unidades/{id}` | público |
 | `vagas` · `marcar` | `GET /vagas?especialidade=` (agrupadas por hora) · `POST /marcacoes` | público |
 | `estadoUtente` · `desistir` | `GET /episodios/acesso/{codigo}` · `POST /episodios/acesso/{codigo}/desistir` | público (com o código) |
+| `sintoMePior` | `POST /episodios/acesso/{codigo}/pior`: aviso ao enfermeiro (repetir em 10 min não volta a tocar) | público (com o código) |
 | `avaliar` | `POST /avaliacoes` (os pontos a melhorar vão no comentário) | público (com o código) |
 | `reiniciarDemo` | `POST /demo/reiniciar` | só com `DEMO_MODE` |
 | WebSocket do hospital | `WS /ws/fila/{id}?token=` | hospital |
 
-## Ainda sem rota (o ecrã mostra "ainda não está disponível")
+## Avisos ao enfermeiro
 
-- Mudar a prioridade no consultório (só o enfermeiro, na reavaliação).
-- "Avisar a enfermeira" a partir da visão geral da direcção.
-- "Sinto-me pior" na página do utente.
-- Cadastrar médicos na direcção (os estados `noutro_servico` e `convite_enviado` contam como inactivo).
-- Corrigir os dados de um registo no balcão.
-- Notas e destino da consulta (não se guardam; o destino não aparece).
-- O alerta de sinal de perigo indicado no balcão (o ecrã pede para chamar o enfermeiro).
+Sinal de perigo no balcão, "sinto-me pior" e a reavaliação pedida pela direcção chegam ao hospital como `AlertaUrgente` com `motivo` (`sinal_perigo`, `piorou`, `reavaliar`) e `prioridade` (a da triagem, ou `null`). Sem `motivo`, o `AlertaUrgente` é o da triagem vermelha ou laranja. O aviso fica no episódio (`aviso` na fila do dia) até à triagem seguinte: o utente passa para o topo de "Por triar" e a coluna "Enquanto espera" mostra-o.
+
+## Limites desta versão
+
+- O cadastro de médicos guarda nome, especialidade e consultório; não há horário, email nem convite (a direcção entrega a palavra-passe temporária).
+- Os estados `noutro_servico` e `convite_enviado` contam como inactivo.

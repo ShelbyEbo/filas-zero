@@ -3,7 +3,7 @@ import { LogOut } from 'lucide-react'
 import { Suspense, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAvisos, useEventos, useSessao, useUnidade } from '../lib/contextos'
-import { infoPrioridade, linhaUnidade } from '../lib/formato'
+import { infoPrioridade, linhaUnidade, TEXTO_AVISO } from '../lib/formato'
 import { descricaoFuncao, NAV_PROFISSIONAL } from '../lib/navegacao'
 import type { Profissional } from '../types'
 import Padrao from './Padrao'
@@ -144,7 +144,12 @@ export function Cabecalho({ titulo, subtitulo, accao, comHora = true }: { titulo
 function AlertasUrgentes({ profissional }: { profissional: Profissional }) {
   const { avisar } = useAvisos()
   useEventos((e) => {
-    if (e.tipo === 'AlertaUrgente' && (profissional.papel === 'medico' || profissional.papel === 'enfermeiro')) {
+    if (e.tipo === 'AlertaUrgente' && e.dados.motivo) {
+      // Aviso ao enfermeiro: sinal de perigo no balcão, utente que piorou, reavaliação pedida.
+      const sinalPerigo = e.dados.motivo === 'sinal_perigo'
+      if (profissional.papel === 'enfermeiro' || (sinalPerigo && profissional.papel === 'medico'))
+        avisar(`${TEXTO_AVISO[e.dados.motivo]}: ${e.dados.senha}`, 'urgente', sinalPerigo ? 'Fazer a triagem já.' : 'Reavaliar o utente.')
+    } else if (e.tipo === 'AlertaUrgente' && e.dados.prioridade && (profissional.papel === 'medico' || profissional.papel === 'enfermeiro')) {
       avisar(`Caso urgente: ${e.dados.senha}`, 'urgente', `Prioridade ${infoPrioridade(e.dados.prioridade).nome.toLowerCase()}. Atender primeiro.`)
     }
     if (e.tipo === 'ResultadoPronto' && profissional.papel === 'medico') {

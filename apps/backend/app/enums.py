@@ -118,6 +118,14 @@ class CanalWS(_Str):
     utente = "utente"
 
 
+class MotivoAviso(_Str):
+    """Porque o enfermeiro deve ver ja um utente (vai no AlertaUrgente)."""
+
+    sinal_perigo = "sinal_perigo"  # indicado no balcao, antes da triagem
+    piorou = "piorou"  # o proprio utente, pela sua ligacao
+    reavaliar = "reavaliar"  # a direccao, quando a espera passa do limite
+
+
 class NivelCuidado(_Str):
     urgencia = "urgencia"
     hospital = "hospital"

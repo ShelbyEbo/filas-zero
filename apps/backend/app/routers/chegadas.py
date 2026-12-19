@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.auth import Sessao
 from app.deps import exigir_papel, obter_db
-from app.enums import Papel
+from app.enums import MotivoAviso, Papel
 from app.erros import NaoEncontrado
 from app.schemas import PedidoChegada, RespostaChegada
 from app.services import episodios, tempo_real
@@ -69,6 +69,11 @@ def registar_chegada(
             **quem_fez,
         )
         novo = True
+    avisar = pedido.sinal_perigo and episodios.avisar_enfermeiro(
+        db, ep, motivo=MotivoAviso.sinal_perigo, **quem_fez
+    )
     db.commit()
     tempo_real.fila_actualizada(db, ep.unidade_id)
+    if avisar:
+        tempo_real.aviso_enfermeiro(ep, MotivoAviso.sinal_perigo)
     return _resposta(ep, novo)

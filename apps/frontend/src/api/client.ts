@@ -9,6 +9,7 @@
 import type {
   ConfigConsulta,
   EcraSala,
+  MotivoAviso,
   EpisodioDetalhe,
   EpisodioFila,
   EstadoEpisodio,
@@ -158,6 +159,7 @@ interface LinhaDiaApi {
   consultorio: string | null
   chamado_em: string | null
   atendido_em: string | null
+  aviso: MotivoAviso | null
 }
 
 interface DetalheApi extends LinhaDiaApi {
@@ -244,6 +246,7 @@ function paraEpisodio(e: LinhaDiaApi): EpisodioFila {
     consultorio: e.consultorio,
     chamado_em: e.chamado_em,
     atendido_em: e.atendido_em,
+    aviso: e.aviso,
   }
 }
 
@@ -370,15 +373,8 @@ export interface NovoRegisto {
 export interface NovoProfissional {
   unidade_id: number
   nome: string
-  numero_ordem: string
   especialidade: string
   consultorio: string
-  horario_inicio: string
-  horario_fim: string
-  telefone: string
-  email: string
-  pode_autorizar: boolean
-  conta_previsao: boolean
 }
 
 export type GrupoPrioritario = 'gravida' | 'idoso' | 'deficiencia' | 'crianca_colo'
@@ -422,15 +418,20 @@ export const api = {
     id: number,
     dados: { estado?: EstadoEpisodio; prioridade?: Prioridade; notas?: string; motivo_confirmado?: string; destino?: string },
   ): Promise<void> => {
-    if (dados.prioridade) return naoDisponivel('Mudar a prioridade no consultório (peça a reavaliação ao enfermeiro)')
+    if (dados.prioridade) return void (await post(`/episodios/${id}/prioridade`, { prioridade: dados.prioridade }))
     if (dados.estado === 'em_consulta') return void (await post(`/episodios/${id}/iniciar`))
     if (dados.estado === 'atendido') {
       if (!dados.motivo_confirmado) throw new ErroApi(422, 'Escolha o motivo confirmado antes de terminar a consulta.')
-      return void (await post(`/episodios/${id}/concluir`, { motivo_confirmado: dados.motivo_confirmado }))
+      return void (await post(`/episodios/${id}/concluir`, {
+        motivo_confirmado: dados.motivo_confirmado,
+        destino: dados.destino || null,
+        notas: dados.notas?.trim() || null,
+      }))
     }
     return naoDisponivel('Esta alteração')
   },
-  reavaliar: (id: number) => (void id, naoDisponivel('Avisar a enfermeira a partir da direcção')),
+  /** A direcção pede ao enfermeiro que reveja o utente (AlertaUrgente com motivo "reavaliar"). */
+  reavaliar: async (id: number) => void (await post(`/episodios/${id}/reavaliar`)),
   triagem: async (id: number, dados: DadosTriagem) =>
     paraResultadoTriagem(await post<RespostaTriagemApi>(`/episodios/${id}/triagem`, corpoTriagem(dados)), await tiposExame()),
   simularTriagem: async (id: number, dados: DadosTriagem) =>
@@ -462,20 +463,26 @@ export const api = {
     return { ...ep, estado: 'presente', hora_chegada: r.hora_chegada, especial: grupo !== null }
   },
   proximaSenha: (unidadeId: number) => get<{ senha: string }>(`/unidades/${unidadeId}/proxima-senha`),
+  /** Registo sem marcação; com episodio_id, corrige os dados desse episódio. */
   registar: async (d: NovoRegisto): Promise<EpisodioFila & { codigo_acesso: string | null }> => {
-    if (d.episodio_id) return naoDisponivel('Corrigir os dados de um registo')
     const grupo: GrupoPrioritario | null = d.gravida ? 'gravida' : d.deficiencia ? 'deficiencia' : d.idoso ? 'idoso' : null
     const tipo = DOCUMENTO[d.tipo_documento] ?? 'nenhum'
+    const utente = {
+      nome: d.nome.trim(),
+      data_nascimento: d.data_nascimento || null,
+      telefone: d.telefone.trim() || null,
+      tipo_documento: tipo,
+      numero_documento: tipo === 'nenhum' ? null : d.numero_documento.trim() || null,
+    }
+    if (d.episodio_id) {
+      const corrigido = paraDetalhe(await post<DetalheApi>(`/episodios/${d.episodio_id}/utente`, { utente, grupo_prioritario: grupo }))
+      return { ...corrigido, codigo_acesso: null }
+    }
     const r = await post<{ episodio_id: number; senha: string; estado: EstadoEpisodioApi; origem: string; grupo_prioritario: string | null; hora_chegada: string; codigo_acesso: string | null }>('/chegadas', {
       modo: 'manual',
       grupo_prioritario: grupo,
-      utente: {
-        nome: d.nome.trim(),
-        data_nascimento: d.data_nascimento || null,
-        telefone: d.telefone.trim() || null,
-        tipo_documento: tipo,
-        numero_documento: tipo === 'nenhum' ? null : d.numero_documento.trim() || null,
-      },
+      sinal_perigo: d.sinal_perigo,
+      utente,
     })
     return {
       id: r.episodio_id,
@@ -510,13 +517,21 @@ export const api = {
     }
   },
   profissionais: async (unidadeId: number) => (await get<ProfissionalApi[]>(`/unidades/${unidadeId}/profissionais`)).map(paraProfissional),
-  cadastrarProfissional: (dados: NovoProfissional): Promise<Profissional> => (void dados, naoDisponivel('Cadastrar médicos a partir da direcção')),
+  /** Cria o médico, já activo. A palavra-passe temporária só vem nesta resposta: a direcção entrega-a. */
+  cadastrarProfissional: async (d: NovoProfissional) => {
+    const r = await post<{ profissional: ProfissionalApi; utilizador: string; palavra_passe_temporaria: string }>('/profissionais', {
+      nome: d.nome.trim(),
+      especialidade: d.especialidade.trim(),
+      consultorio: d.consultorio.trim(),
+    })
+    return { ...paraProfissional(r.profissional), utilizador: r.utilizador, palavra_passe_temporaria: r.palavra_passe_temporaria }
+  },
   /** No backend um profissional está activo ou não: "activo" conta para a previsão, os outros estados não. */
   estadoProfissional: async (id: number, estado: EstadoProfissional) =>
     paraProfissional(await post<ProfissionalApi>(`/profissionais/${id}/estado`, { activo: estado === 'activo' })),
 
   // Configuração
-  configConsulta: async (): Promise<ConfigConsulta> => ({ ...(await get<{ motivos: ConfigConsulta['motivos'] }>('/config/consulta')), destinos: [] }),
+  configConsulta: () => get<ConfigConsulta>('/config/consulta'),
 
   // Utente
   unidades: async (filtro?: { urgencia?: boolean }) => {
@@ -579,7 +594,8 @@ export const api = {
       percurso: percurso({ estado, hora_marcada: r.hora_marcada, hora_chegada: r.hora_chegada, hora_chamada: r.hora_chamada, hora_estimada: r.hora_estimada }),
     }
   },
-  sintoMePior: (codigo: string) => (void codigo, naoDisponivel('Avisar que piorou pela aplicação (fale com o balcão ou a enfermeira)')),
+  /** O enfermeiro recebe o aviso (só a senha). Repetir dentro de 10 min não volta a tocar. */
+  sintoMePior: async (codigo: string) => void (await post(`/episodios/acesso/${encodeURIComponent(codigo)}/pior`)),
   desistir: async (codigo: string) => void (await post(`/episodios/acesso/${encodeURIComponent(codigo)}/desistir`)),
   /** A avaliação é anónima: os pontos a melhorar vão no comentário. */
   avaliar: async (d: { codigo_acesso: string; nota: number; melhorar: string[]; comentario: string }) => {

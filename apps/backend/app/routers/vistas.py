@@ -9,13 +9,17 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import models
 from app.auth import Sessao
 from app.deps import exigir_papel, obter_db
 from app.enums import Circuito, Papel
-from app.erros import NaoEncontrado, PapelProibido
-from app.services import episodios, relogio, tempo_real, vistas
-from app.services.auditoria import auditar
+from app.erros import PapelProibido
+from app.schemas import (
+    PedidoCorrigirUtente,
+    PedidoNovoProfissional,
+    ProfissionalResumo,
+    RespostaNovoProfissional,
+)
+from app.services import episodios, equipa, relogio, tempo_real, vistas
 
 router = APIRouter(tags=["vistas"])
 
@@ -85,7 +89,7 @@ def ver_pedidos_exame(
 
 @router.get("/config/consulta")
 def config_consulta(_: Sessao = Depends(exigir_papel(*HOSPITAL))) -> dict:
-    return {"motivos": vistas.motivos()}
+    return {"motivos": vistas.motivos(), "destinos": vistas.destinos()}
 
 
 @router.get("/chegadas/procurar")
@@ -106,6 +110,28 @@ def proxima_senha(
     """A senha que o proximo registo sem marcacao vai receber (so le)."""
     _da_unidade(unidade_id, quem)
     return {"senha": episodios.gerar_senha(db, unidade_id, Circuito.normal, relogio.agora())}
+
+
+@router.post("/episodios/{episodio_id}/utente")
+def corrigir_utente(
+    episodio_id: int,
+    pedido: PedidoCorrigirUtente,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.balcao)),
+) -> dict:
+    """O balcao corrige os dados do utente (e o grupo prioritario) deste episodio."""
+    ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
+    episodios.corrigir_utente(
+        db,
+        ep,
+        **pedido.utente.model_dump(),
+        grupo=pedido.grupo_prioritario,
+        utilizador_id=quem.utilizador_id,
+        papel=quem.papel,
+    )
+    db.commit()
+    tempo_real.fila_actualizada(db, ep.unidade_id)
+    return vistas.detalhe(db, ep.id, quem.unidade_id)
 
 
 # --- Direccao: a equipa ------------------------------------------------------------------
@@ -136,18 +162,45 @@ def mudar_estado_profissional(
 
     Quem fica inactivo deixa de poder entrar (a sessao aberta dura ate expirar).
     """
-    prof = db.get(models.Profissional, profissional_id)
-    if prof is None or prof.unidade_id != quem.unidade_id:
-        raise NaoEncontrado("profissional nao encontrado", {"profissional_id": profissional_id})
-    prof.activo = pedido.activo
-    auditar(
+    prof = equipa.mudar_activo(
         db,
-        accao="activar_profissional" if pedido.activo else "desactivar_profissional",
-        entidade="profissional",
-        entidade_id=prof.id,
-        utilizador_id=quem.utilizador_id,
-        papel=quem.papel,
+        profissional_id=profissional_id,
+        activo=pedido.activo,
+        unidade_id=quem.unidade_id,
+        director_id=quem.utilizador_id,
     )
     db.commit()
     tempo_real.fila_actualizada(db, prof.unidade_id)
     return next(p for p in vistas.profissionais(db, prof.unidade_id) if p["id"] == prof.id)
+
+
+@router.post("/profissionais", response_model=RespostaNovoProfissional, status_code=201)
+def cadastrar_medico(
+    pedido: PedidoNovoProfissional,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.direccao)),
+) -> RespostaNovoProfissional:
+    """Cadastra um medico na unidade de quem pede, ja activo (conta para a previsao)."""
+    prof, palavra_passe = equipa.criar_medico(
+        db,
+        unidade_id=quem.unidade_id,
+        nome=pedido.nome,
+        especialidade=pedido.especialidade,
+        consultorio=pedido.consultorio,
+        director_id=quem.utilizador_id,
+    )
+    db.commit()
+    tempo_real.fila_actualizada(db, prof.unidade_id)
+    return RespostaNovoProfissional(
+        profissional=ProfissionalResumo(
+            id=prof.id,
+            nome=prof.nome,
+            papel=prof.papel,
+            unidade_id=prof.unidade_id,
+            especialidade=prof.especialidade,
+            consultorio=prof.consultorio,
+            activo=prof.activo,
+        ),
+        utilizador=prof.utilizador,
+        palavra_passe_temporaria=palavra_passe,
+    )

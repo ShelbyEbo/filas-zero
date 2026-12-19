@@ -118,6 +118,10 @@ class Episodio(Base):
     hora_chamada: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, nullable=False)
     avaliacao_pedida: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Aviso ao enfermeiro (sinal de perigo no balcao, utente piorou, direccao pede
+    # reavaliacao). Fica ate a triagem seguinte.
+    aviso: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    aviso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     triagem: Mapped[Triagem | None] = relationship(back_populates="episodio", uselist=False)
     utente: Mapped[Utente] = relationship()
@@ -172,6 +176,8 @@ class Atendimento(Base):
     inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     fim: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     motivo_confirmado: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    destino: Mapped[str | None] = mapped_column(String(60), nullable=True)  # config/destinos.json
+    notas: Mapped[str | None] = mapped_column(Text, nullable=True)  # nunca vai para logs ou auditoria
 
 
 class Avaliacao(Base):

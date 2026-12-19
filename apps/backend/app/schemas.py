@@ -146,6 +146,8 @@ class PedidoChegada(BaseModel):
     especialidade: str = Field(default="clinica_geral", max_length=80)
     circuito: Circuito | None = None
     grupo_prioritario: GrupoPrioritario | None = None
+    # O balcao viu um sinal de perigo: o enfermeiro recebe um AlertaUrgente.
+    sinal_perigo: bool = False
 
     @model_validator(mode="after")
     def _campos_do_modo(self):
@@ -282,6 +284,31 @@ class RespostaChamada(BaseModel):
 
 class PedidoConcluir(BaseModel):
     motivo_confirmado: str = Field(min_length=1, max_length=60)
+    destino: str | None = Field(default=None, max_length=60)
+    notas: str | None = Field(default=None, max_length=2000)
+
+
+class PedidoPrioridade(BaseModel):
+    prioridade: Prioridade
+
+
+class PedidoCorrigirUtente(BaseModel):
+    utente: DadosUtente
+    grupo_prioritario: GrupoPrioritario | None = None
+
+
+class PedidoNovoProfissional(BaseModel):
+    nome: str = Field(min_length=1, max_length=120)
+    especialidade: str = Field(min_length=1, max_length=80)
+    consultorio: str = Field(min_length=1, max_length=40)
+
+
+class RespostaNovoProfissional(BaseModel):
+    """A palavra-passe temporaria so aparece aqui, uma vez: a direccao entrega-a."""
+
+    profissional: ProfissionalResumo
+    utilizador: str
+    palavra_passe_temporaria: str
 
 
 class RespostaEstado(BaseModel):

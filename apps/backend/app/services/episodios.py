@@ -41,6 +41,7 @@ from app.enums import (
     EstadoEpisodio,
     EstadoExame,
     GrupoPrioritario,
+    MotivoAviso,
     Origem,
     Papel,
     Prioridade,
@@ -719,6 +720,9 @@ def triar(
                 detalhe={"prioridade_anterior": anterior, "prioridade_nova": prioridade.value},
             )
 
+    episodio.aviso = None  # o enfermeiro ja viu o utente
+    episodio.aviso_em = None
+
     if (
         prioridade in PRIORIDADES_URGENTES
         and episodio.origem == Origem.espontaneo.value
@@ -912,18 +916,197 @@ def iniciar_atendimento(db: Session, episodio: models.Episodio, *, medico_id: in
     return atendimento
 
 
+@lru_cache(maxsize=1)
+def destinos_validos() -> frozenset[str]:
+    with open(PASTA_CONFIG / "destinos.json", encoding="utf-8") as f:
+        return frozenset(d["codigo"] for d in json.load(f)["destinos"])
+
+
 def concluir(
-    db: Session, episodio: models.Episodio, *, motivo_confirmado: str, medico_id: int
+    db: Session,
+    episodio: models.Episodio,
+    *,
+    motivo_confirmado: str,
+    medico_id: int,
+    destino: str | None = None,
+    notas: str | None = None,
 ) -> models.Atendimento:
-    """em_atendimento -> concluido, com um motivo de config/motivos.json."""
+    """em_atendimento -> concluido, com um motivo de config/motivos.json.
+
+    O destino (config/destinos.json) e as notas sao opcionais. As notas sao dados
+    clinicos: guardam-se no atendimento e nunca vao para a auditoria.
+    """
     if motivo_confirmado not in motivos_validos():
         raise RegraNegocio("motivo desconhecido", {"motivo": motivo_confirmado})
+    if destino and destino not in destinos_validos():
+        raise RegraNegocio("destino desconhecido", {"destino": destino})
     atendimento = atendimento_de(db, episodio)
     transitar(db, episodio, E.concluido, utilizador_id=medico_id, papel=Papel.medico)
     atendimento.fim = relogio.agora()
     atendimento.motivo_confirmado = motivo_confirmado
+    atendimento.destino = destino or None
+    atendimento.notas = (notas or "").strip() or None
     db.flush()
     return atendimento
+
+
+# --- Prioridade no consultorio, avisos ao enfermeiro e correccao de dados ---------------
+
+# Um aviso repetido do mesmo tipo dentro deste tempo nao volta a tocar no hospital.
+AVISO_REPETIDO_MIN = 10
+
+
+def mudar_prioridade(
+    db: Session, episodio: models.Episodio, *, prioridade: Prioridade | str, medico_id: int
+) -> tuple[str, str]:
+    """O medico muda a cor de quem ja foi triado (decisao humana, auditada).
+
+    O sistema nunca muda a prioridade sozinho (regra 8): esta e sempre de alguem.
+    Devolve (anterior, nova).
+    """
+    prioridade = Prioridade(prioridade)
+    estado = E(episodio.estado)
+    if episodio.triagem is None or estado not in (E.triado, E.chamado, E.em_atendimento):
+        raise TransicaoInvalida(
+            "so se muda a prioridade de quem ja foi triado", {"estado": episodio.estado}
+        )
+    anterior = episodio.triagem.prioridade
+    if anterior == prioridade.value:
+        return anterior, anterior
+    episodio.triagem.prioridade = prioridade.value
+    auditar(
+        db,
+        accao="mudar_prioridade",
+        entidade="triagem",
+        entidade_id=episodio.triagem.id,
+        utilizador_id=medico_id,
+        papel=Papel.medico,
+        detalhe={"prioridade_anterior": anterior, "prioridade_nova": prioridade.value},
+    )
+    db.flush()
+    return anterior, prioridade.value
+
+
+def avisar_enfermeiro(
+    db: Session,
+    episodio: models.Episodio,
+    *,
+    motivo: MotivoAviso | str,
+    utilizador_id: int | None = None,
+    papel: Papel | str | None = None,
+) -> bool:
+    """Marca o utente para o enfermeiro ver ja. Devolve False se for um aviso
+    repetido (mesmo motivo ha menos de AVISO_REPETIDO_MIN): nao volta a tocar."""
+    motivo = MotivoAviso(motivo)
+    if E(episodio.estado) not in (E.presente, E.triado):
+        raise TransicaoInvalida(
+            "o aviso e para quem ainda espera", {"estado": episodio.estado}
+        )
+    agora = relogio.agora()
+    if (
+        episodio.aviso == motivo.value
+        and episodio.aviso_em is not None
+        and agora - episodio.aviso_em < timedelta(minutes=AVISO_REPETIDO_MIN)
+    ):
+        return False
+    episodio.aviso = motivo.value
+    episodio.aviso_em = agora
+    auditar(
+        db,
+        accao="aviso_enfermeiro",
+        entidade="episodio",
+        entidade_id=episodio.id,
+        utilizador_id=utilizador_id,
+        papel=papel,
+        detalhe={"motivo": motivo.value},
+    )
+    db.flush()
+    return True
+
+
+def corrigir_utente(
+    db: Session,
+    episodio: models.Episodio,
+    *,
+    nome: str,
+    data_nascimento: date | None = None,
+    telefone: str | None = None,
+    tipo_documento: TipoDocumento | str = TipoDocumento.nenhum,
+    numero_documento: str | None = None,
+    grupo: GrupoPrioritario | str | None = None,
+    utilizador_id: int,
+    papel: Papel | str,
+) -> models.Utente:
+    """O balcao corrige os dados do utente deste episodio (sempre cifrados).
+
+    Telefone e documento vazios mantem o que ja estava. A auditoria guarda so os
+    nomes dos campos alterados, nunca os valores.
+    """
+    if E(episodio.estado) in (E.concluido, E.faltou, E.desistiu, E.cancelado):
+        raise TransicaoInvalida("este episodio ja terminou", {"estado": episodio.estado})
+    utente = db.get(models.Utente, episodio.utente_id)
+    alterados: list[str] = []
+
+    if nome.strip() and nome.strip() != utente.nome:
+        utente.nome = nome.strip()
+        alterados.append("nome")
+    if data_nascimento and data_nascimento != utente.data_nascimento:
+        utente.data_nascimento = data_nascimento
+        alterados.append("data_nascimento")
+    if telefone:
+        tel = normalizar_telefone(telefone)
+        if crypto.hash_pesquisa(tel) != utente.telefone_hash:
+            utente.telefone_cifrado = crypto.cifrar(tel)
+            utente.telefone_hash = crypto.hash_pesquisa(tel)
+            alterados.append("telefone")
+
+    tipo_documento = TipoDocumento(tipo_documento)
+    if tipo_documento == TipoDocumento.nenhum:
+        if utente.tipo_documento != TipoDocumento.nenhum.value:
+            utente.tipo_documento = TipoDocumento.nenhum.value
+            utente.numero_documento_cifrado = None
+            utente.numero_documento_hash = None
+            alterados.append("documento")
+    elif numero_documento:
+        doc = normalizar_documento(numero_documento)
+        doc_hash = crypto.hash_pesquisa(doc)
+        outro = db.execute(
+            select(models.Utente.id).where(
+                models.Utente.numero_documento_hash == doc_hash, models.Utente.id != utente.id
+            )
+        ).scalar_one_or_none()
+        if outro is not None:
+            raise RegraNegocio("esse documento ja pertence a outro utente")
+        if doc_hash != utente.numero_documento_hash or tipo_documento.value != utente.tipo_documento:
+            utente.tipo_documento = tipo_documento.value
+            utente.numero_documento_cifrado = crypto.cifrar(doc)
+            utente.numero_documento_hash = doc_hash
+            alterados.append("documento")
+    elif tipo_documento.value != utente.tipo_documento:
+        if utente.numero_documento_hash is None:
+            raise RegraNegocio("falta o numero do documento")
+        utente.tipo_documento = tipo_documento.value
+        alterados.append("documento")
+
+    if E(episodio.estado) in (E.marcado, E.presente, E.triado):
+        escolhido = decidir_grupo(utente, grupo)
+        novo_grupo = escolhido.value if escolhido else None
+        if novo_grupo != episodio.grupo_prioritario:
+            episodio.grupo_prioritario = novo_grupo
+            alterados.append("grupo_prioritario")
+
+    if alterados:
+        auditar(
+            db,
+            accao="corrigir_utente",
+            entidade="episodio",
+            entidade_id=episodio.id,
+            utilizador_id=utilizador_id,
+            papel=papel,
+            detalhe={"campos": alterados},
+        )
+    db.flush()
+    return utente
 
 
 def desistir(

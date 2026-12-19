@@ -123,7 +123,11 @@ export interface EpisodioFila {
   consultorio?: string | null
   chamado_em?: string | null
   atendido_em?: string | null
+  /** Aviso ao enfermeiro até à próxima triagem. */
+  aviso?: MotivoAviso | null
 }
+
+export type MotivoAviso = 'sinal_perigo' | 'piorou' | 'reavaliar'
 
 export interface Fila {
   unidade: Unidade
@@ -213,13 +217,14 @@ export interface Painel {
 
 export interface ConfigConsulta {
   motivos: { codigo: string; nome: string }[] // config/motivos.json
-  destinos: string[]
+  destinos: { codigo: string; nome: string }[] // config/destinos.json
 }
 
 export type EventoTempoReal =
   | { tipo: 'FilaActualizada'; dados?: { unidade_id: number } }
   | { tipo: 'UtenteChamado'; dados: { episodio_id: number; senha: string; consultorio: string } }
-  | { tipo: 'AlertaUrgente'; dados: { episodio_id: number; senha: string; prioridade: Prioridade } }
+  // Sem motivo: triagem vermelha ou laranja. Com motivo: aviso ao enfermeiro.
+  | { tipo: 'AlertaUrgente'; dados: { episodio_id: number; senha: string; prioridade: Prioridade | null; motivo?: MotivoAviso } }
   | {
       // O resultado não vai no evento: o médico vê-o na ficha.
       tipo: 'ResultadoPronto'

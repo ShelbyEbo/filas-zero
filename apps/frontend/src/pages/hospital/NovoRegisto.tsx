@@ -64,7 +64,7 @@ export default function NovoRegisto() {
       const ep = await api.registar({ ...f, unidade_id: unidadeId, episodio_id: corrigir ?? undefined })
       setRegistado(ep)
       recarregar()
-      if (f.sinal_perigo) avisar(`${ep.senha}: chame já o enfermeiro`, 'urgente', 'Sinal de perigo indicado no balcão. Diga-o ao enfermeiro: a senha só sobe na fila depois da triagem.')
+      if (f.sinal_perigo && !corrigir) avisar(`${ep.senha}: enfermeiro avisado`, 'urgente', 'Sinal de perigo indicado no balcão.')
       else avisar(corrigir ? 'Dados corrigidos' : `Senha ${ep.senha} registada`, 'sucesso')
       if (!corrigir) setTimeout(() => window.print(), 300)
     } catch (e) {
@@ -132,7 +132,7 @@ export default function NovoRegisto() {
             <AnimatePresence>
               {f.sinal_perigo && (
                 <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center gap-2 overflow-hidden text-sm text-erro">
-                  <BellRing className="size-4 animate-pulsar" /> Chame já o enfermeiro para a triagem: este aviso não lhe chega sozinho.
+                  <BellRing className="size-4 animate-pulsar" /> Ao registar, o enfermeiro recebe um alerta e chama já.
                 </motion.p>
               )}
             </AnimatePresence>

@@ -1,4 +1,4 @@
-import type { EpisodioFila, Fila, Prioridade } from '../types'
+import type { EpisodioFila, Fila, MotivoAviso, Prioridade } from '../types'
 
 export const PRIORIDADES: { id: Prioridade; nome: string; alvo: string; ponto: string; texto: string }[] = [
   { id: 'vermelho', nome: 'Vermelho', alvo: 'Já', ponto: 'bg-vermelho', texto: 'text-vermelho' },
@@ -56,8 +56,15 @@ export const passaDoLimite = (e: Pick<EpisodioFila, 'hora_prevista' | 'hora_limi
 
 export const ordinal = (n: number) => `${n}.º`
 
+export const TEXTO_AVISO: Record<MotivoAviso, string> = {
+  sinal_perigo: 'Sinal de perigo no balcão',
+  piorou: 'Utente diz que piorou',
+  reavaliar: 'Direcção pede reavaliação',
+}
+
 /** Texto da coluna "Enquanto espera". */
 export function enquantoEspera(e: EpisodioFila): { texto: string; tom: 'erro' | 'forte' | 'normal' } | null {
+  if (e.aviso) return { texto: TEXTO_AVISO[e.aviso], tom: 'erro' }
   if (passaDoLimite(e)) return { texto: 'Reavaliar e avisar', tom: 'erro' }
   const x = e.exame
   if (!x) return null

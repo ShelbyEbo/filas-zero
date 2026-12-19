@@ -1,0 +1,12 @@
+{
+  "_nota": "Destino do utente no fim da consulta. A validar com profissional de saude.",
+  "destinos": [
+    {"codigo": "casa", "descricao": "Alta para casa"},
+    {"codigo": "farmacia", "descricao": "Farmacia (levantar medicacao)"},
+    {"codigo": "laboratorio", "descricao": "Laboratorio"},
+    {"codigo": "internamento", "descricao": "Internamento"},
+    {"codigo": "urgencia", "descricao": "Urgencia"},
+    {"codigo": "outra_unidade", "descricao": "Encaminhado para outra unidade"},
+    {"codigo": "nova_consulta", "descricao": "Nova consulta marcada"}
+  ]
+}

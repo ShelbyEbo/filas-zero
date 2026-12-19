@@ -11,7 +11,7 @@ import { Avatar, Botao, Caixa, Cartao, ErroBloco, Esqueleto, TituloCartao, Vazio
 import { cx } from '../../lib/cx'
 import { mensagemErro, useCarregar } from '../../hooks/useFila'
 import { useAvisos, useUnidade } from '../../lib/contextos'
-import { comIdade, hora, minutosEntre, ordinal, PRIORIDADES, urgente } from '../../lib/formato'
+import { comIdade, hora, minutosEntre, ordinal, PRIORIDADES, TEXTO_AVISO, urgente } from '../../lib/formato'
 import { SINAIS_PERIGO } from '../../lib/vocabulario'
 import type { Prioridade, ResultadoTriagem } from '../../types'
 
@@ -26,7 +26,10 @@ export default function Enfermeiro() {
   const pedido = params.get('episodio') ? Number(params.get('episodio')) : null
 
   const porTriar = useMemo(
-    () => (fila?.episodios ?? []).filter((e) => e.estado === 'presente').sort((a, b) => (a.hora_chegada ?? '').localeCompare(b.hora_chegada ?? '')),
+    () =>
+      (fila?.episodios ?? [])
+        .filter((e) => e.estado === 'presente')
+        .sort((a, b) => Number(!!b.aviso) - Number(!!a.aviso) || (a.hora_chegada ?? '').localeCompare(b.hora_chegada ?? '')),
     [fila],
   )
   const seleccionadoId = pedido ?? porTriar[0]?.id ?? null
@@ -166,7 +169,11 @@ export default function Enfermeiro() {
                           <span className="block font-titulo">{e.senha}</span>
                           <span className="text-xs text-suave">{comIdade(e.nome, e.idade)}</span>
                         </span>
-                        <span className="text-xs text-suave">{minutosDesde(e.hora_chegada)} min</span>
+                        {e.aviso ? (
+                          <span className="text-xs font-semibold text-erro">{TEXTO_AVISO[e.aviso]}</span>
+                        ) : (
+                          <span className="text-xs text-suave">{minutosDesde(e.hora_chegada)} min</span>
+                        )}
                       </button>
                     </motion.li>
                   ))}
