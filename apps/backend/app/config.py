@@ -33,6 +33,9 @@ class Definicoes(BaseSettings):
 
     # Modos
     DEMO_MODE: bool = False
+    # Semanas de movimento passado que o seed cria (para a previsao e o painel de
+    # ontem terem dados na demonstracao). 0 desliga.
+    SEED_HISTORICO_SEMANAS: int = 8
     CANAL_MODO: str = "simulador"  # simulador | real
 
     # Canais externos (vazios em modo simulador)

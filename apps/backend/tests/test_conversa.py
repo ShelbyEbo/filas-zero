@@ -1,12 +1,19 @@
 """Fase 12: conversa.py pelo simulador (o mesmo motor do USSD e do WhatsApp)."""
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import models
 from app.config import definicoes
 from app.services import conversa, mensagens, sinais_perigo
-from tests.test_fluxo import api_db, unidade  # noqa: F401  (fixtures reutilizadas)
+from tests.test_fluxo import api_db, esconder_vagas_ja_existentes, unidade  # noqa: F401  (fixtures reutilizadas)
+
+
+@pytest.fixture(autouse=True)
+def _so_as_vagas_do_teste(request):
+    """As vagas do seed (ou de uma demonstracao) nao entram nestes testes."""
+    if "db" in request.fixturenames or "api_db" in request.fixturenames:
+        esconder_vagas_ja_existentes(request.getfixturevalue("db"))
 
 TELEFONE = "923456789"
 
@@ -101,13 +108,14 @@ def test_fluxo_completo_marca_e_notifica(api_db, db, unidade):
 
 
 def test_sinal_de_perigo_termina_a_conversa(api_db, db):
+    antes = db.execute(select(func.count(models.Episodio.id))).scalar_one()
     ecra = _falar(api_db)
     assert ecra["opcoes"][0]["rotulo"] == "Convulsoes (ataques)"
     ecra = _falar(api_db, "1")
     assert ecra["fim"] is True
     assert ecra["texto"].startswith("URGENCIA.")
     assert ecra["ussd"].startswith("END ")
-    assert db.execute(select(models.Episodio.id)).first() is None  # nada marcado
+    assert db.execute(select(func.count(models.Episodio.id))).scalar_one() == antes  # nada marcado
 
 
 def test_opcao_invalida_repete_o_ecra(api_db):

@@ -8,16 +8,21 @@ Palavras-passe de seed: todas "demo1234" (documentadas no README).
 
 from __future__ import annotations
 
+import random
 from datetime import date, datetime, time, timedelta, timezone
 
 import bcrypt
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.config import definicoes
 from app.database import sessao as _sessao_dep
 from app.enums import (
+    Canal,
     Circuito,
+    EstadoEpisodio,
     EstadoVaga,
+    Origem,
     Papel,
     Prioridade,
     TipoDocumento,
@@ -229,6 +234,185 @@ def _semear_vagas(db: Session, unidades: dict[int, models.Unidade]) -> None:
     db.flush()
 
 
+# --- Historico (para a previsao e o painel de ontem) ----------------------------------
+#
+# Movimento ficticio das ultimas semanas no Centro de Saude Maianga: chegadas por
+# hora com o pico da manha, triagem, chamada e consulta. Deterministico (a mesma
+# semente por dia), para a demonstracao dar sempre os mesmos numeros.
+
+# Chegadas medias por dia da semana (segunda a domingo).
+_CHEGADAS_DIA = (34, 30, 30, 28, 32, 16, 8)
+# Peso de cada hora de Luanda nas chegadas.
+_PESO_HORA = {7: 14, 8: 22, 9: 18, 10: 14, 11: 10, 12: 7, 13: 6, 14: 5, 15: 4}
+_PESO_COR = {
+    Prioridade.vermelho: 2,
+    Prioridade.laranja: 8,
+    Prioridade.amarelo: 25,
+    Prioridade.verde: 45,
+    Prioridade.azul: 20,
+}
+# Espera depois da triagem, em minutos (minimo, maximo), por cor.
+_ESPERA_COR = {
+    Prioridade.vermelho: (0, 2),
+    Prioridade.laranja: (3, 12),
+    Prioridade.amarelo: (15, 60),
+    Prioridade.verde: (30, 110),
+    Prioridade.azul: (40, 150),
+}
+
+
+# O historico distingue-se pelo codigo de acesso: "h" minusculo e 9 caracteres
+# (os reais sao 8 maiusculas). O reiniciar da demonstracao nao lhe toca.
+_E_HISTORICO = models.Episodio.codigo_acesso.like("h%")
+
+
+def _apagar_historico(db: Session) -> None:
+    ids = select(models.Episodio.id).where(_E_HISTORICO)
+    db.execute(delete(models.Atendimento).where(models.Atendimento.episodio_id.in_(ids)))
+    db.execute(delete(models.Triagem).where(models.Triagem.episodio_id.in_(ids)))
+    db.execute(delete(models.Episodio).where(_E_HISTORICO))
+
+
+def _semear_historico(db: Session, unidades: dict[int, models.Unidade]) -> int:
+    """Cria SEED_HISTORICO_SEMANAS de movimento passado. Devolve quantos episodios.
+
+    Se ja houver historico ate ontem, com as semanas certas, nao faz nada. Se estiver
+    desactualizado (outro dia, outras semanas) ou desligado (0), apaga-o primeiro.
+    So toca no historico: o movimento de hoje fica.
+    """
+    semanas = definicoes.SEED_HISTORICO_SEMANAS
+    unidade = unidades[2]
+    hoje = _episodios.dia_luanda(relogio.agora())
+    primeiro, ultimo, total = db.execute(
+        select(
+            func.min(models.Episodio.hora_chegada),
+            func.max(models.Episodio.hora_chegada),
+            func.count(models.Episodio.id),
+        ).where(_E_HISTORICO)
+    ).one()
+    if total and semanas > 0:
+        dias = (_episodios.dia_luanda(primeiro), _episodios.dia_luanda(ultimo))
+        if dias == (hoje - timedelta(weeks=semanas), hoje - timedelta(days=1)):
+            return 0
+    if total:
+        _apagar_historico(db)
+    if semanas <= 0:
+        return 0
+
+    utentes = db.execute(
+        select(models.Utente.id)
+        .where(models.Utente.numero_documento_hash.in_(_documentos_seed()))
+        .order_by(models.Utente.id)
+    ).scalars().all()
+    equipa = db.execute(
+        select(models.Profissional).where(models.Profissional.unidade_id == unidade.id)
+    ).scalars().all()
+    medicos = [p.id for p in equipa if p.papel == Papel.medico.value]
+    enfermeiros = [p.id for p in equipa if p.papel == Papel.enfermeiro.value]
+    servico = db.execute(
+        select(models.Servico.id).where(
+            models.Servico.unidade_id == unidade.id,
+            models.Servico.especialidade == ESPECIALIDADE_DEMO,
+        )
+    ).scalar_one_or_none()
+    if not (utentes and medicos and enfermeiros):
+        return 0
+    motivos = sorted(_episodios.motivos_validos())
+
+    episodios: list[dict] = []
+    depois: list[tuple[dict, dict]] = []
+    for dias_atras in range(semanas * 7, 0, -1):
+        dia = hoje - timedelta(days=dias_atras)
+        rng = random.Random(f"historico-{unidade.id}-{dia.isoformat()}")
+        n = max(0, _CHEGADAS_DIA[dia.weekday()] + rng.randint(-3, 3))
+        horas = rng.choices(list(_PESO_HORA), weights=list(_PESO_HORA.values()), k=n)
+        chegadas = sorted(_luanda(dia, h, rng.randrange(60)) for h in horas)
+        for i, chegada in enumerate(chegadas, start=1):
+            marcado = rng.random() < 0.5
+            cor = rng.choices(list(_PESO_COR), weights=list(_PESO_COR.values()))[0]
+            triada = chegada + timedelta(minutes=rng.randint(4, 25))
+            desistiu = cor in (Prioridade.verde, Prioridade.azul) and rng.random() < 0.08
+            chamada = None if desistiu else triada + timedelta(minutes=rng.randint(*_ESPERA_COR[cor]))
+            ep = dict(
+                utente_id=rng.choice(utentes),
+                unidade_id=unidade.id,
+                servico_id=servico,
+                senha=f"A{i:03d}",
+                codigo_acesso=_codigo(rng),
+                canal=rng.choice((Canal.web, Canal.ussd, Canal.whatsapp)).value if marcado else Canal.balcao.value,
+                circuito=Circuito.normal.value,
+                origem=(Origem.marcado if marcado else Origem.espontaneo).value,
+                estado=(EstadoEpisodio.desistiu if desistiu else EstadoEpisodio.concluido).value,
+                hora_marcada=chegada.replace(minute=0) if marcado else None,
+                hora_chegada=chegada,
+                hora_chamada=chamada,
+                criada_em=chegada - timedelta(days=1) if marcado else chegada,
+                excedente=False,
+                avaliacao_pedida=False,
+            )
+            episodios.append(ep)
+            depois.append((ep, {"cor": cor, "triada": triada, "chamada": chamada, "rng": rng}))
+
+    # INSERT em lote sem RETURNING (o ORM com RETURNING levava segundos); os ids
+    # leem-se depois pelo codigo de acesso, que e unico.
+    _inserir(db, models.Episodio, episodios)
+    ids = dict(
+        db.execute(
+            select(models.Episodio.codigo_acesso, models.Episodio.id).where(
+                models.Episodio.unidade_id == unidade.id,
+                models.Episodio.codigo_acesso.like("h%"),
+            )
+        ).all()
+    )
+
+    triagens, atendimentos = [], []
+    for ep, d in depois:
+        rng = d["rng"]
+        episodio_id = ids[ep["codigo_acesso"]]
+        triagens.append(
+            dict(
+                episodio_id=episodio_id,
+                prioridade=d["cor"].value,
+                enfermeiro_id=rng.choice(enfermeiros),
+                criada_em=d["triada"],
+            )
+        )
+        if d["chamada"] is not None:
+            inicio = d["chamada"] + timedelta(minutes=rng.randint(1, 4))
+            atendimentos.append(
+                dict(
+                    episodio_id=episodio_id,
+                    medico_id=rng.choice(medicos),
+                    inicio=inicio,
+                    fim=inicio + timedelta(minutes=rng.randint(8, 20)),
+                    motivo_confirmado=rng.choice(motivos),
+                )
+            )
+    _inserir(db, models.Triagem, triagens)
+    _inserir(db, models.Atendimento, atendimentos)
+    return len(episodios)
+
+
+def _inserir(db: Session, modelo, linhas: list[dict]) -> None:
+    """COPY do psycopg: milhares de linhas numa so ida, sem compilar SQL por linha."""
+    if not linhas:
+        return
+    colunas = list(linhas[0])
+    cursor = db.connection().connection.driver_connection.cursor()
+    tabela = modelo.__table__.name
+    with cursor.copy(f"COPY {tabela} ({', '.join(colunas)}) FROM STDIN") as copia:
+        for linha in linhas:
+            copia.write_row([linha[c] for c in colunas])
+
+
+_ALFABETO_HISTORICO = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def _codigo(rng: random.Random) -> str:
+    """Codigo de acesso do historico: comeca por "h" (os reais nunca tem 9 letras)."""
+    return "h" + "".join(rng.choice(_ALFABETO_HISTORICO) for _ in range(8))
+
+
 def semear(db: Session) -> None:
     """Semeia todos os dados de base nesta sessao (sem fazer commit)."""
     unidades = _semear_unidades(db)
@@ -236,6 +420,7 @@ def semear(db: Session) -> None:
     _semear_servicos(db, unidades)
     _semear_utentes(db)
     _semear_vagas(db, unidades)
+    _semear_historico(db, unidades)
 
 
 def semear_tudo() -> dict[str, int]:
@@ -320,8 +505,16 @@ def reiniciar(db: Session) -> dict[str, int]:
         semear(db)
         return contar(db)
 
+    # Apaga o movimento da demonstracao; o historico fica (refaz-se so se estiver
+    # desactualizado, em _semear_historico), para o reiniciar continuar rapido.
+    da_demo = select(models.Episodio.id).where(~_E_HISTORICO)
     for modelo in _MOVIMENTO:
-        db.execute(delete(modelo))
+        if modelo in (models.Atendimento, models.Triagem):
+            db.execute(delete(modelo).where(modelo.episodio_id.in_(da_demo)))
+        elif modelo is models.Episodio:
+            db.execute(delete(modelo).where(~_E_HISTORICO))
+        else:
+            db.execute(delete(modelo))
     db.execute(delete(models.Vaga))
     db.execute(
         delete(models.Utente).where(
@@ -334,6 +527,7 @@ def reiniciar(db: Session) -> dict[str, int]:
     db.execute(update(models.Profissional).values(activo=True))
     unidades = _semear_unidades(db)
     _semear_vagas(db, unidades)
+    _semear_historico(db, unidades)
     db.flush()
     return contar(db)
 

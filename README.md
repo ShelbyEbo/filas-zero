@@ -72,9 +72,11 @@ O seed cria ainda 3 unidades (Posto de Saúde Rangel, Nível 1; Maianga, Nível 
 
 Só com `DEMO_MODE=true`; fora disso as rotas `/demo` respondem 404. Os cenários correm na unidade de Nível 2 e publicam a fila em tempo real, por isso os ecrãs ligados mudam logo.
 
+**Histórico.** O seed cria `SEED_HISTORICO_SEMANAS` (8) semanas de movimento fictício no Centro de Saúde Maianga, até ontem: cerca de 1400 episódios, com pico de manhã e menos gente ao fim de semana, já triados e atendidos. Serve a procura prevista e os gráficos de ontem da direcção. É determinístico (dá sempre os mesmos números), não toca no dia de hoje e reconhece-se pelo código de acesso começado por `h`. O reiniciar mantém-no; só se refaz quando muda o dia ou o número de semanas. Com `0` não se cria (e os testes usam `0`).
+
 | Pedido | O que faz |
 |---|---|
-| `POST /demo/reiniciar` | Apaga o movimento (episódios, triagens, auditoria, ...), regenera as vagas de hoje, reactiva a equipa, apaga os utentes criados na demonstração e repõe o relógio |
+| `POST /demo/reiniciar` | Apaga o movimento da demonstração (episódios, triagens, auditoria, ...), regenera as vagas de hoje, reactiva a equipa, apaga os utentes criados na demonstração e repõe o relógio. O histórico fica |
 | `POST /demo/cenario/nove_horas` | Os cinco utentes da secção 5.1 do guia, às 09:00 (Luanda). Devolve, lado a lado, a **ordem de chegada** (Maria, João, Pedro, Ana, Rosa) e a **ordem Fila Zero** (Rosa, Ana, Maria, João, Pedro) |
 | `POST /demo/cenario/josefa` | Josefa com febre, 6 pessoas à frente e 2 médicos: 36 min de espera, e o «Dá Tempo» sugere o teste de malária (20 + 5 min) |
 | `GET /demo/relogio` | Hora do sistema |
@@ -94,6 +96,7 @@ Cada cenário começa por reiniciar, por isso correr os cenários várias vezes 
 | `ENCRYPTION_KEY` | Chave Fernet: cifra documento e telefone | chave de desenvolvimento |
 | `HASH_KEY` | Chave HMAC-SHA256: hash de pesquisa (distinta da anterior) | chave de desenvolvimento |
 | `DEMO_MODE` | Liga `/demo` e o seed no arranque | Docker: `true` |
+| `SEED_HISTORICO_SEMANAS` | Semanas de histórico fictício que o seed cria (0 desliga) | `8` |
 | `CANAL_MODO` | `simulador` (nada sai do servidor) ou `real` | `simulador` |
 | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | Envio pela Cloud API da Meta (modo real) | vazio |
 | `WHATSAPP_VERIFY_TOKEN` | GET de verificação do webhook | vazio |
@@ -223,6 +226,6 @@ Riscos que ficam: o comentário livre da avaliação pode conter o que o utente 
 
 Do guia (para a equipa e um profissional de saúde): tempos-alvo e o alvo de 15 min do circuito rápido; sinais de perigo e perguntas da pré-triagem (a lista actual é uma proposta); idade de idoso e `crianca_colo`; redução de 30 min; quota 60/40; motivos do painel; formato do callback USSD de cada operadora.
 
-Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; a previsão precisa de histórico (o seed não cria semanas passadas, por isso na demonstração aparece vazia); o painel por município ainda não tem papel próprio.
+Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; o painel por município ainda não tem papel próprio.
 
 Do frontend: o cadastro de médicos não guarda horário nem email e não envia convite (ver `apps/frontend/API.md`).

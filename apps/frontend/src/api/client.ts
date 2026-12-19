@@ -45,6 +45,12 @@ export class ErroApi extends Error {
 }
 
 /** Funções que o backend ainda não tem: a página mostra a mensagem em vez de falhar em silêncio. */
+/** {"07": 3, "10": 5} → por ordem de hora. Em JS as chaves "10" passam à frente de "07". */
+const porHora = (contagens: Record<string, number>) =>
+  Object.entries(contagens)
+    .map(([h, total]) => ({ hora: Number(h), total }))
+    .sort((a, b) => a.hora - b.hora)
+
 const naoDisponivel = (o_que: string) => Promise.reject(new ErroApi(501, `${o_que} ainda não está disponível nesta versão.`))
 
 export function lerSessao(): Sessao | null {
@@ -515,10 +521,10 @@ export const api = {
     const pedidos = await get<ExameApi[]>(`/unidades/${unidadeId}/exames`)
     const previsao = await get<{ chegadas_por_hora: Record<string, number>; semanas_usadas: number }>(`/painel/${unidadeId}/previsao`)
     return {
-      previsao_hoje: Object.entries(previsao.chegadas_por_hora).map(([h, total]) => ({ hora: Number(h), total })),
+      previsao_hoje: porHora(previsao.chegadas_por_hora),
       previsao_semanas: previsao.semanas_usadas,
       exames_por_autorizar: pedidos.filter((p) => p.estado === 'pedido').length,
-      chegadas_ontem: Object.entries(ontem.chegadas_por_hora).map(([h, total]) => ({ hora: Number(h), total })),
+      chegadas_ontem: porHora(ontem.chegadas_por_hora),
       tempo_por_etapa: Object.entries(ontem.espera_por_sector_min).map(([etapa, minutos]) => ({ etapa: ETAPAS[etapa] ?? etapa, minutos: minutos ?? 0 })),
     }
   },

@@ -17,6 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update as _update
 from sqlalchemy import select as _select
 
 from app import auth, models
@@ -642,3 +643,12 @@ def test_so_se_ve_e_mexe_na_propria_unidade(api_db, unidade, equipa):
 
 def test_acesso_com_codigo_desconhecido_devolve_404(api_db):
     assert api_db.get("/episodios/acesso/NAOEXIST").status_code == 404
+
+
+
+def esconder_vagas_ja_existentes(db):
+    """Dentro do teste (que e revertido), da como ocupadas as vagas que ja estavam
+    na base, como as do seed: a conversa procura vagas em todas as unidades.
+    Chamar antes de criar a unidade de teste."""
+    db.execute(_update(models.Vaga).values(estado="ocupada"))
+    db.flush()

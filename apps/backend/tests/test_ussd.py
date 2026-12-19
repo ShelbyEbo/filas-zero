@@ -5,7 +5,14 @@ import pytest
 from app.config import definicoes
 from app.services import mensagens
 from app.services.canais import ussd
-from tests.test_fluxo import api_db, unidade  # noqa: F401  (fixtures reutilizadas)
+from tests.test_fluxo import api_db, esconder_vagas_ja_existentes, unidade  # noqa: F401  (fixtures reutilizadas)
+
+
+@pytest.fixture(autouse=True)
+def _so_as_vagas_do_teste(request):
+    """As vagas do seed (ou de uma demonstracao) nao entram nestes testes."""
+    if "db" in request.fixturenames or "api_db" in request.fixturenames:
+        esconder_vagas_ja_existentes(request.getfixturevalue("db"))
 
 SESSAO = "ATUid_teste_0001"
 TELEFONE = "+244923000999"

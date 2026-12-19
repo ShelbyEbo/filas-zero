@@ -14,6 +14,9 @@ import pytest
 from app.config import definicoes
 from app.services import relogio
 
+# Os testes contam episodios: o seed nao cria historico, salvo onde se pede.
+definicoes.SEED_HISTORICO_SEMANAS = 0
+
 # Instante de referencia dos exemplos do guia (seccao 5.1): 09:00.
 HORA_REFERENCIA = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
 
