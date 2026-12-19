@@ -62,7 +62,7 @@ export default function Login() {
           className={`w-full max-w-sm space-y-4 ${tentativa ? 'animate-tremer' : ''}`}
         >
           <h2 className="text-[28px]">Entrar</h2>
-          <Campo rotulo="Email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@hospital.demo" />
+          <Campo rotulo="Utilizador" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="medico1" />
           <Campo rotulo="Palavra-passe" type="password" autoComplete="current-password" required value={palavraPasse} onChange={(e) => setPalavraPasse(e.target.value)} />
           {erro && (
             <p role="alert" className="text-sm text-erro">

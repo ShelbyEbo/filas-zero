@@ -23,6 +23,7 @@ from app.routers import painel as rotas_painel
 from app.routers import pre_triagem as rotas_pre_triagem
 from app.routers import simulador as rotas_simulador
 from app.routers import ussd as rotas_ussd
+from app.routers import vistas as rotas_vistas
 from app.routers import whatsapp as rotas_whatsapp
 from app.routers import ws as rotas_ws
 from app.services import tarefas
@@ -58,6 +59,7 @@ def criar_app() -> FastAPI:
     app.include_router(rotas_ws.router)
     app.include_router(rotas_avaliacoes.router)
     app.include_router(rotas_painel.router)
+    app.include_router(rotas_vistas.router)
     app.include_router(rotas_demo.router)
     app.include_router(rotas_simulador.router)
     app.include_router(rotas_ussd.router)

@@ -209,7 +209,9 @@ def _semear_vagas(db: Session, unidades: dict[int, models.Unidade]) -> None:
     if ja_tem:
         return
 
-    hoje = relogio.agora().date()
+    # O dia de Luanda, como os cenarios: entre as 23:00 e as 24:00 UTC ja e o dia
+    # seguinte em Luanda, e as vagas ficavam no dia errado (sem vagas para marcar).
+    hoje = _episodios.dia_luanda(relogio.agora())
     n_marcacao = round(_VAGAS_POR_HORA * float(unidade.quota_marcacao))  # 6
     for hora in _HORAS_VAGAS:
         inicio = datetime.combine(hoje, time(hora, 0), tzinfo=timezone.utc)

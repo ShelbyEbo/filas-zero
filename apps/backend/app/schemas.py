@@ -33,12 +33,25 @@ class PedidoLogin(BaseModel):
     palavra_passe: str = Field(min_length=1, max_length=200)
 
 
+class ProfissionalResumo(BaseModel):
+    """Quem entrou: o que os ecras do hospital mostram (sem credenciais)."""
+
+    id: int
+    nome: str
+    papel: Papel
+    unidade_id: int
+    especialidade: str | None
+    consultorio: str | None
+    activo: bool
+
+
 class RespostaLogin(BaseModel):
     access_token: str
     token_type: str = "bearer"
     papel: Papel
     unidade_id: int
     expira_em: datetime
+    profissional: ProfissionalResumo
 
 
 # --- Pre-triagem (fase 7a) ----------------------------------------------------
@@ -169,6 +182,8 @@ class PedidoTriagem(BaseModel):
 
     prioridade: Prioridade
     temperatura: float | None = Field(default=None, ge=30, le=45)
+    oxigenio: float | None = Field(default=None, ge=50, le=100)
+    pulso: int | None = Field(default=None, ge=20, le=250)
     peso: float | None = Field(default=None, gt=0, le=300)
     sinais_perigo: list[str] = Field(default_factory=list, max_length=50)
     sintomas: list[str] = Field(default_factory=list, max_length=50)
@@ -189,6 +204,7 @@ class RespostaTriagem(BaseModel):
     posicao: int | None
     minutos_estimados: int | None
     hora_estimada: datetime | None
+    hora_limite: datetime | None = None
     sugestoes: list[SugestaoExame]
 
 
@@ -196,6 +212,10 @@ class PedidoExame(BaseModel):
     episodio_id: int
     tipo: str = Field(min_length=1, max_length=60)
     sugerido_pelo_sistema: bool = False
+
+
+class PedidoDecisaoExame(BaseModel):
+    autorizar: bool
 
 
 class PedidoResultado(BaseModel):
@@ -209,6 +229,7 @@ class RespostaExame(BaseModel):
     estado: EstadoExame
     sugerido_pelo_sistema: bool
     pedido_em: datetime
+    decidido_em: datetime | None = None
     resultado: str | None
     resultado_em: datetime | None
 
@@ -269,6 +290,14 @@ class RespostaEstado(BaseModel):
     estado: EstadoEpisodio
 
 
+class ExameDoUtente(BaseModel):
+    """So o tipo e o estado: o resultado fica para o medico."""
+
+    tipo: str
+    nome: str
+    estado: EstadoExame
+
+
 class RespostaAcesso(BaseModel):
     """Pagina do utente: so o seu estado, sem nome nem dados clinicos."""
 
@@ -279,6 +308,12 @@ class RespostaAcesso(BaseModel):
     minutos_estimados: int | None
     hora_estimada: datetime | None
     consultorio: str | None
+    unidade_id: int
+    unidade_nome: str
+    hora_marcada: datetime | None = None
+    hora_chegada: datetime | None = None
+    hora_chamada: datetime | None = None
+    exame: ExameDoUtente | None = None
 
 
 # --- Avaliacoes e painel (fase 10) ------------------------------------------------

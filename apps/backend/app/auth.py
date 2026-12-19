@@ -92,8 +92,14 @@ def ler_token(token: str) -> Sessao:
             token,
             definicoes.JWT_SECRET,
             algorithms=[ALGORITMO],
-            # A expiracao confere-se abaixo, com o relogio do sistema.
-            options={"verify_exp": False, "require": ["sub", "papel", "unidade_id", "exp"]},
+            # A expiracao confere-se abaixo, com o relogio do sistema. O iat tambem
+            # nao se confere com a hora real: com o relogio da demonstracao a frente
+            # (ex. 09:00 fixas ainda de madrugada) todos os tokens pareciam do futuro.
+            options={
+                "verify_exp": False,
+                "verify_iat": False,
+                "require": ["sub", "papel", "unidade_id", "exp"],
+            },
         )
         expira = datetime.fromtimestamp(int(carga["exp"]), tz=timezone.utc)
         sessao = Sessao(

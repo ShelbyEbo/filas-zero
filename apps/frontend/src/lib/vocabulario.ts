@@ -1,10 +1,11 @@
 // Identificadores partilhados com a API (config/sinais_perigo.json e config/exames.json).
 
+// Os id são os códigos de apps/backend/config/sinais_perigo.json.
 export const SINAIS_PERIGO = [
-  { id: 'falta_de_ar', nome: 'Falta de ar' },
+  { id: 'dificuldade_respirar', nome: 'Falta de ar' },
   { id: 'convulsao', nome: 'Convulsão' },
-  { id: 'desmaio', nome: 'Desmaio' },
-  { id: 'dor_no_peito', nome: 'Dor no peito' },
+  { id: 'inconsciente', nome: 'Desmaio' },
+  { id: 'dor_peito', nome: 'Dor no peito' },
   { id: 'hemorragia', nome: 'Hemorragia' },
 ]
 
@@ -28,7 +29,7 @@ export const MELHORAR = [
 
 export const NOTAS = ['Muito mau', 'Mau', 'Razoável', 'Bom', 'Muito bom']
 
-export const DOCUMENTOS = ['BI', 'Cédula', 'Passaporte', 'Sem documento']
+export const DOCUMENTOS = ['BI', 'Cédula', 'Sem documento']
 
 /** Intervalos para as barras dos sinais vitais: [mínimo, normal de, normal até, máximo]. */
 export const SINAIS_VITAIS = {
@@ -36,6 +37,25 @@ export const SINAIS_VITAIS = {
   oxigenio: { nome: 'Oxigénio', unidade: '%', escala: [80, 95, 100, 100] },
   pulso: { nome: 'Pulso', unidade: 'bpm', escala: [40, 60, 100, 160] },
 } as const
+
+/** Especialidades do backend (clinica_geral) com nome para mostrar. */
+const ESPECIALIDADES: Record<string, string> = {
+  clinica_geral: 'Clínica geral',
+  pediatria: 'Pediatria',
+  ginecologia: 'Ginecologia',
+  medicina_interna: 'Medicina interna',
+  resultados: 'Resultados',
+  receitas: 'Receitas',
+  vacinacao: 'Vacinação',
+}
+export const nomeEspecialidade = (codigo: string) => ESPECIALIDADES[codigo] ?? codigo.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())
+
+export const GRUPOS_PRIORITARIOS = [
+  { id: 'gravida', nome: 'Grávida' },
+  { id: 'idoso', nome: 'Idoso' },
+  { id: 'deficiencia', nome: 'Pessoa com deficiência' },
+  { id: 'crianca_colo', nome: 'Criança de colo' },
+] as const
 
 export const ESTADOS_PROFISSIONAL = {
   activo: 'Activo',

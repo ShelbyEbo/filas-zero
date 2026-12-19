@@ -43,6 +43,9 @@ services:
   frontend:
     build:
       context: ./apps/frontend
+    environment:
+      # O vite reencaminha /api (HTTP e WebSocket) para a API.
+      API_URL: http://api:8000
     ports:
       - "5173:5173"
     depends_on:

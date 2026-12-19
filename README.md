@@ -4,7 +4,7 @@ Sistema de filas por prioridade clínica para unidades de saúde de Angola (Expo
 
 Protótipo: corre num portátil com Docker, usa **só dados fictícios** e funciona sem internet (com o PostgreSQL local).
 
-> Este README cobre o backend (`apps/backend`). O frontend (`apps/frontend`) tem o seu próprio README.
+> Este README cobre sobretudo o backend (`apps/backend`). Como o frontend (`apps/frontend`) fala com a API está em [`apps/frontend/API.md`](apps/frontend/API.md).
 
 ## Arrancar
 
@@ -27,7 +27,15 @@ cp .env.example .env          # e preenche DATABASE_URL
 .venv/bin/uvicorn app.main:app --reload --workers 1
 ```
 
-Aqui a configuração vem de `apps/backend/.env`.
+Aqui a configuração vem de `apps/backend/.env`. Noutro terminal, o frontend:
+
+```bash
+cd apps/frontend
+npm ci
+npm run dev                   # http://localhost:5173; /api vai para http://localhost:8000
+```
+
+Entra-se no hospital em `/entrar` com um utilizador do seed (ex. `medico1`); o ecrã da sala está em `/sala` e a demonstração em `/demo`.
 
 ### Supabase em vez do PostgreSQL local
 
@@ -131,6 +139,17 @@ models.py  as 13 tabelas
 | `GET /episodios/acesso/{codigo_acesso}` | público | Estado, posição e hora estimada do utente |
 | `POST /avaliacoes` | público | Avaliação anónima |
 | `GET /painel/{unidade_id}?dia=` | direcção | Indicadores, sectores, alertas |
+| `GET /unidades`, `GET /unidades/{id}` | público | Unidades, especialidades e consultórios |
+| `GET /unidades/{id}/sala` | público | Ecrã da sala: só senha e consultório |
+| `GET /unidades/{id}/dia` | hospital | Todos os episódios de hoje, com lugar, previsão, médico e último exame |
+| `GET /episodios/{id}` | hospital | Ficha: triagem (com oxigénio e pulso) e exames |
+| `POST /episodios/{id}/triagem/simular` | enfermeiro | O que a triagem daria, sem gravar |
+| `POST /exames/{id}/decisao` | médico | Autoriza (`em_curso`) ou recusa (`recusado`) o exame pedido |
+| `GET /exames/tipos`, `GET /unidades/{id}/exames` | público · hospital | Exames do «Dá Tempo» e pedidos de hoje |
+| `GET /chegadas/procurar?q=`, `GET /unidades/{id}/proxima-senha` | balcão | Procurar por senha ou documento; próxima senha |
+| `POST /episodios/acesso/{codigo}/desistir` | público (com o código) | O utente cancela (antes de chegar) ou desiste |
+| `GET /unidades/{id}/profissionais`, `POST /profissionais/{id}/estado` | direcção | Equipa; activo ou não muda a previsão |
+| `GET /config/consulta` | hospital | Motivos de conclusão |
 | `POST /simulador/mensagem` | público (modo simulador) | Simuladores de WhatsApp e USSD |
 | `POST /ussd` | operadora | Callback USSD (`CON`/`END`, ≤ 160 caracteres) |
 | `GET/POST /webhooks/whatsapp` | Meta | Verificação e mensagens |
@@ -187,9 +206,12 @@ Riscos que ficam: o comentário livre da avaliação pode conter o que o utente 
 - **Vermelho e laranja**: um espontâneo triado com estas cores liberta a vaga que tinha ocupado.
 - **Fila única por unidade** (secção 5.1): um pediatra chama o próximo da fila geral.
 - **Consultório parado** = fila com gente e sem movimento há 30 min (valor nosso).
+- **Ligação ao frontend**: rotas de leitura em `routers/vistas.py` (e `services/vistas.py`), fora da árvore do guia. O médico autoriza ou recusa o exame (pedido pelo `ESTRUTURA.md`); a triagem guarda oxigénio e pulso; com temperatura ≥ 37,5 °C (`febre_a_partir_de_c`, a validar) a triagem conta o sintoma febre para o «Dá Tempo».
 
 ## Pontos em aberto
 
 Do guia (para a equipa e um profissional de saúde): tempos-alvo e o alvo de 15 min do circuito rápido; sinais de perigo e perguntas da pré-triagem (a lista actual é uma proposta); idade de idoso e `crianca_colo`; redução de 30 min; quota 60/40; motivos do painel; formato do callback USSD de cada operadora.
 
 Do backend: fornecedor de SMS (em modo real o SMS falha de forma explícita); aprovação na Meta dos modelos `fila_zero_confirmacao`, `fila_zero_documentos` e `fila_zero_atraso`; quando disparar o aviso de atraso (a função existe); a conversa marca sempre em clínica geral; opcionais da fase 13 (perfis por nível, previsão, painel por município) por fazer.
+
+Do frontend (sem rota ainda, ver `apps/frontend/API.md`): mudar a prioridade no consultório, «avisar a enfermeira» da direcção, «sinto-me pior», cadastrar médicos, corrigir um registo, notas e destino da consulta, e o alerta de sinal de perigo dado no balcão.

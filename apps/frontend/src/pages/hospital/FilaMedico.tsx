@@ -11,7 +11,6 @@ import { cx } from '../../lib/cx'
 import { mensagemErro } from '../../hooks/useFila'
 import { useAvisos, useSessao, useUnidade } from '../../lib/contextos'
 import { comIdade, hora, passaDoLimite, primeiroNome, resumoFila } from '../../lib/formato'
-import type { EpisodioFila } from '../../types'
 
 export default function FilaMedico() {
   const { fila, erro, carregando, recarregar, unidadeId } = useUnidade()
@@ -19,7 +18,6 @@ export default function FilaMedico() {
   const { avisar } = useAvisos()
   const navegar = useNavigate()
   const [aChamar, setAChamar] = useState(false)
-  const [aFechar, setAFechar] = useState<number | null>(null)
 
   const eps = useMemo(() => fila?.episodios ?? [], [fila])
   const espera = resumoFila(fila).espera
@@ -42,18 +40,6 @@ export default function FilaMedico() {
     }
   }
 
-  const atendido = async (e: EpisodioFila) => {
-    setAFechar(e.id)
-    try {
-      await api.actualizarEpisodio(e.id, { estado: 'atendido' })
-      avisar(`${e.senha} atendido`, 'sucesso')
-      recarregar()
-    } catch (err) {
-      avisar('Não foi possível guardar', 'erro', mensagemErro(err))
-    } finally {
-      setAFechar(null)
-    }
-  }
 
   return (
     <>
@@ -102,9 +88,7 @@ export default function FilaMedico() {
                                 {meu ? 'Desde' : 'desde'} as {hora(e.chamado_em)}
                               </span>
                               {meu && (
-                                <Botao onClick={() => atendido(e)} carregando={aFechar === e.id} disabled={e.estado !== 'em_consulta'}>
-                                  Marcar como atendido
-                                </Botao>
+                                <Botao onClick={() => navegar('/medico')}>Abrir a consulta</Botao>
                               )}
                             </div>
                           </CartaoUtente>

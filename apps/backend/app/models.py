@@ -132,6 +132,8 @@ class Triagem(Base):
     )
     prioridade: Mapped[str] = mapped_column(String(20), nullable=False)
     temperatura: Mapped[float | None] = mapped_column(Float, nullable=True)
+    oxigenio: Mapped[float | None] = mapped_column(Float, nullable=True)  # SpO2 em %
+    pulso: Mapped[int | None] = mapped_column(Integer, nullable=True)  # bpm
     peso: Mapped[float | None] = mapped_column(Float, nullable=True)
     sinais_perigo: Mapped[list | None] = mapped_column(JSON, nullable=True)
     enfermeiro_id: Mapped[int] = mapped_column(ForeignKey("profissionais.id"), nullable=False)
@@ -150,6 +152,9 @@ class Exame(Base):
     sugerido_pelo_sistema: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     pedido_por: Mapped[int | None] = mapped_column(ForeignKey("profissionais.id"), nullable=True)
     pedido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, nullable=False)
+    # Decisao do medico: autorizar (em_curso) ou recusar (recusado).
+    decidido_por: Mapped[int | None] = mapped_column(ForeignKey("profissionais.id"), nullable=True)
+    decidido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resultado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resultado: Mapped[str | None] = mapped_column(String(300), nullable=True)
 

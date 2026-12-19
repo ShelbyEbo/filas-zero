@@ -23,6 +23,7 @@ export interface Unidade {
   id: number
   nome: string
   municipio?: string | null
+  nivel?: number // 1 posto, 2 centro de saúde, 3 hospital
   distancia_km?: number | null
   urgencia_24h?: boolean
   especialidades?: string[]
@@ -211,7 +212,7 @@ export interface Painel {
 }
 
 export interface ConfigConsulta {
-  motivos: string[]
+  motivos: { codigo: string; nome: string }[] // config/motivos.json
   destinos: string[]
 }
 
@@ -220,6 +221,7 @@ export type EventoTempoReal =
   | { tipo: 'UtenteChamado'; dados: { episodio_id: number; senha: string; consultorio: string } }
   | { tipo: 'AlertaUrgente'; dados: { episodio_id: number; senha: string; prioridade: Prioridade } }
   | {
+      // O resultado não vai no evento: o médico vê-o na ficha.
       tipo: 'ResultadoPronto'
-      dados: { episodio_id: number; exame_id: number; senha: string; nome: string; resultado: string }
+      dados: { episodio_id: number; exame_id: number; senha: string; tipo: string }
     }

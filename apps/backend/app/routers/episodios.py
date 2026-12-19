@@ -1,4 +1,5 @@
-"""Episodios: triagem, iniciar, concluir, desistir e acesso do utente por codigo.
+"""Episodios: triagem (e a sua simulacao), iniciar, concluir, desistir e o
+acesso do utente por codigo (ver o estado e desistir).
 
 Cada profissional so actua nos episodios da sua unidade (doutra unidade: 404).
 """
@@ -10,9 +11,10 @@ from sqlalchemy.orm import Session
 from app import models
 from app.auth import Sessao
 from app.deps import exigir_papel, obter_db
-from app.enums import Papel
-from app.erros import NaoEncontrado
+from app.enums import EstadoEpisodio, Papel
+from app.erros import NaoEncontrado, TransicaoInvalida
 from app.schemas import (
+    ExameDoUtente,
     PedidoConcluir,
     PedidoTriagem,
     RespostaAcesso,
@@ -20,13 +22,30 @@ from app.schemas import (
     RespostaTriagem,
     SugestaoExame,
 )
-from app.services import episodios, tempo_real
+from app.services import episodios, tempo_real, vistas
 
 router = APIRouter(tags=["episodios"])
 
 
 def _estado(ep: models.Episodio) -> RespostaEstado:
     return RespostaEstado(episodio_id=ep.id, senha=ep.senha, estado=ep.estado)
+
+
+def _triar(db: Session, ep, pedido: PedidoTriagem, quem: Sessao) -> RespostaTriagem:
+    triagem, sugestoes = episodios.triar(
+        db, ep, enfermeiro_id=quem.utilizador_id, **pedido.model_dump()
+    )
+    lugar = episodios.lugar_de(episodios.fila_da_unidade(db, ep.unidade_id), ep.id)
+    return RespostaTriagem(
+        episodio_id=ep.id,
+        estado=ep.estado,
+        prioridade=triagem.prioridade,
+        posicao=lugar.posicao if lugar else None,
+        minutos_estimados=lugar.minutos_estimados if lugar else None,
+        hora_estimada=lugar.hora_estimada if lugar else None,
+        hora_limite=lugar.item.hora_limite if lugar else None,
+        sugestoes=[SugestaoExame(**vars(s)) for s in sugestoes],
+    )
 
 
 @router.post("/episodios/{episodio_id}/triagem", response_model=RespostaTriagem)
@@ -37,22 +56,31 @@ def triar(
     quem: Sessao = Depends(exigir_papel(Papel.enfermeiro)),
 ) -> RespostaTriagem:
     ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
-    triagem, sugestoes = episodios.triar(
-        db, ep, enfermeiro_id=quem.utilizador_id, **pedido.model_dump()
-    )
-    lugar = episodios.lugar_de(episodios.fila_da_unidade(db, ep.unidade_id), ep.id)
+    resposta = _triar(db, ep, pedido, quem)
     db.commit()
     tempo_real.fila_actualizada(db, ep.unidade_id)
-    tempo_real.alerta_urgente(ep, triagem.prioridade)
-    return RespostaTriagem(
-        episodio_id=ep.id,
-        estado=ep.estado,
-        prioridade=triagem.prioridade,
-        posicao=lugar.posicao if lugar else None,
-        minutos_estimados=lugar.minutos_estimados if lugar else None,
-        hora_estimada=lugar.hora_estimada if lugar else None,
-        sugestoes=[SugestaoExame(**vars(s)) for s in sugestoes],
-    )
+    tempo_real.alerta_urgente(ep, resposta.prioridade)
+    return resposta
+
+
+@router.post("/episodios/{episodio_id}/triagem/simular", response_model=RespostaTriagem)
+def simular_triagem(
+    episodio_id: int,
+    pedido: PedidoTriagem,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.enfermeiro)),
+) -> RespostaTriagem:
+    """O que a triagem daria (lugar, hora e «Da Tempo») sem gravar nada.
+
+    Corre a triagem verdadeira num savepoint e desfa-o: a auditoria, a vaga e o
+    estado ficam como estavam, e nao se publica nenhum evento.
+    """
+    ep = episodios.obter_da_unidade(db, episodio_id, quem.unidade_id)
+    ensaio = db.begin_nested()
+    try:
+        return _triar(db, ep, pedido, quem)
+    finally:
+        ensaio.rollback()
 
 
 @router.post("/episodios/{episodio_id}/iniciar", response_model=RespostaEstado)
@@ -97,8 +125,7 @@ def desistir(
     return _estado(ep)
 
 
-@router.get("/episodios/acesso/{codigo_acesso}", response_model=RespostaAcesso)
-def acesso(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaAcesso:
+def _por_codigo(db: Session, codigo_acesso: str) -> models.Episodio:
     ep = db.execute(
         select(models.Episodio).where(
             models.Episodio.codigo_acesso == codigo_acesso.strip().upper()
@@ -106,6 +133,12 @@ def acesso(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaAcess
     ).scalar_one_or_none()
     if ep is None:
         raise NaoEncontrado("codigo desconhecido")
+    return ep
+
+
+@router.get("/episodios/acesso/{codigo_acesso}", response_model=RespostaAcesso)
+def acesso(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaAcesso:
+    ep = _por_codigo(db, codigo_acesso)
     lugar = episodios.lugar_de(episodios.fila_da_unidade(db, ep.unidade_id), ep.id)
     atendimento = db.execute(
         select(models.Atendimento).where(models.Atendimento.episodio_id == ep.id)
@@ -118,4 +151,41 @@ def acesso(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaAcess
         minutos_estimados=lugar.minutos_estimados if lugar else None,
         hora_estimada=lugar.hora_estimada if lugar else None,
         consultorio=atendimento.consultorio if atendimento else None,
+        unidade_id=ep.unidade_id,
+        unidade_nome=db.get(models.Unidade, ep.unidade_id).nome,
+        hora_marcada=ep.hora_marcada,
+        hora_chegada=ep.hora_chegada,
+        hora_chamada=ep.hora_chamada,
+        exame=_exame_do_utente(db, ep.id),
     )
+
+
+def _exame_do_utente(db: Session, episodio_id: int) -> ExameDoUtente | None:
+    ultimo = db.execute(
+        select(models.Exame)
+        .where(models.Exame.episodio_id == episodio_id)
+        .order_by(models.Exame.id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    if ultimo is None:
+        return None
+    return ExameDoUtente(
+        tipo=ultimo.tipo, nome=vistas.tipos_nome(ultimo.tipo), estado=ultimo.estado
+    )
+
+
+@router.post("/episodios/acesso/{codigo_acesso}/desistir", response_model=RespostaEstado)
+def desistir_pelo_utente(codigo_acesso: str, db: Session = Depends(obter_db)) -> RespostaEstado:
+    """O proprio utente, pela sua ligacao: antes de chegar cancela (a vaga fica
+    livre); ja na unidade, desiste. Depois do atendimento ja nao ha nada a fazer."""
+    ep = _por_codigo(db, codigo_acesso)
+    estado = EstadoEpisodio(ep.estado)
+    if estado == EstadoEpisodio.marcado:
+        episodios.cancelar(db, ep)
+    elif estado in (EstadoEpisodio.presente, EstadoEpisodio.triado, EstadoEpisodio.chamado):
+        episodios.desistir(db, ep, utilizador_id=None, papel=None)
+    else:
+        raise TransicaoInvalida("este episodio ja terminou", {"estado": ep.estado})
+    db.commit()
+    tempo_real.fila_actualizada(db, ep.unidade_id)
+    return _estado(ep)

@@ -1,4 +1,5 @@
-"""Exames (enfermeiro): pedir e registar o resultado.
+"""Exames: o enfermeiro pede, o medico autoriza ou recusa, o enfermeiro regista
+o resultado.
 
 Quem pede e sempre o enfermeiro; `sugerido_pelo_sistema` regista se o pedido
 veio de uma sugestao do «Da Tempo». Tudo fica na auditoria.
@@ -11,7 +12,7 @@ from app import models
 from app.auth import Sessao
 from app.deps import exigir_papel, obter_db
 from app.enums import Papel
-from app.schemas import PedidoExame, PedidoResultado, RespostaExame
+from app.schemas import PedidoDecisaoExame, PedidoExame, PedidoResultado, RespostaExame
 from app.services import episodios, tempo_real
 
 router = APIRouter(tags=["exames"])
@@ -25,6 +26,7 @@ def _resposta(exame: models.Exame) -> RespostaExame:
         estado=exame.estado,
         sugerido_pelo_sistema=exame.sugerido_pelo_sistema,
         pedido_em=exame.pedido_em,
+        decidido_em=exame.decidido_em,
         resultado=exame.resultado,
         resultado_em=exame.resultado_em,
     )
@@ -45,6 +47,21 @@ def pedir(
         enfermeiro_id=quem.utilizador_id,
     )
     db.commit()
+    tempo_real.fila_actualizada(db, ep.unidade_id)
+    return _resposta(exame)
+
+
+@router.post("/exames/{exame_id}/decisao", response_model=RespostaExame)
+def decidir(
+    exame_id: int,
+    pedido: PedidoDecisaoExame,
+    db: Session = Depends(obter_db),
+    quem: Sessao = Depends(exigir_papel(Papel.medico)),
+) -> RespostaExame:
+    exame = episodios.obter_exame_da_unidade(db, exame_id, quem.unidade_id)
+    episodios.decidir_exame(db, exame, autorizar=pedido.autorizar, medico_id=quem.utilizador_id)
+    db.commit()
+    tempo_real.fila_actualizada(db, quem.unidade_id)
     return _resposta(exame)
 
 

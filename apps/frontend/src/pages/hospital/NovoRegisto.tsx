@@ -34,7 +34,7 @@ export default function NovoRegisto() {
 
   const [f, setF] = useState(VAZIO)
   const [aGuardar, setAGuardar] = useState(false)
-  const [registado, setRegistado] = useState<EpisodioFila | null>(null)
+  const [registado, setRegistado] = useState<(EpisodioFila & { codigo_acesso?: string | null }) | null>(null)
   const proxima = useCarregar(`senha:${unidadeId}:${registado?.id ?? ''}`, () => api.proximaSenha(unidadeId))
 
   // "Corrigir dados" vem do balcão com o episódio: preenche o que já se sabe.
@@ -64,7 +64,7 @@ export default function NovoRegisto() {
       const ep = await api.registar({ ...f, unidade_id: unidadeId, episodio_id: corrigir ?? undefined })
       setRegistado(ep)
       recarregar()
-      if (f.sinal_perigo) avisar(`${ep.senha}: enfermeiro avisado`, 'urgente', 'Sinal de perigo indicado no balcão.')
+      if (f.sinal_perigo) avisar(`${ep.senha}: chame já o enfermeiro`, 'urgente', 'Sinal de perigo indicado no balcão. Diga-o ao enfermeiro: a senha só sobe na fila depois da triagem.')
       else avisar(corrigir ? 'Dados corrigidos' : `Senha ${ep.senha} registada`, 'sucesso')
       if (!corrigir) setTimeout(() => window.print(), 300)
     } catch (e) {
@@ -132,7 +132,7 @@ export default function NovoRegisto() {
             <AnimatePresence>
               {f.sinal_perigo && (
                 <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center gap-2 overflow-hidden text-sm text-erro">
-                  <BellRing className="size-4 animate-pulsar" /> Ao registar, o enfermeiro recebe um alerta e chama já.
+                  <BellRing className="size-4 animate-pulsar" /> Chame já o enfermeiro para a triagem: este aviso não lhe chega sozinho.
                 </motion.p>
               )}
             </AnimatePresence>
@@ -149,6 +149,11 @@ export default function NovoRegisto() {
                 <div className="mt-3 text-xs text-suave">Senha</div>
                 <div className="font-titulo text-6xl leading-tight">{registado.senha}</div>
                 <p className="mt-2 text-sm text-suave">{registado.nome} entra na fila da triagem.</p>
+                {registado.codigo_acesso && (
+                  <p className="mt-2 text-sm">
+                    Código para acompanhar no telemóvel: <strong className="font-titulo tracking-wider">{registado.codigo_acesso}</strong>
+                  </p>
+                )}
                 <Botao className="mt-4 w-full" onClick={novo}>
                   Registar outra pessoa
                 </Botao>

@@ -19,9 +19,15 @@ idade_idoso: 60
 # Tolerancia de falta: minutos apos a hora marcada antes de marcar "faltou".
 tolerancia_falta_min: 15
 
+# Temperatura (graus C) a partir da qual a triagem conta o sintoma "febre",
+# mesmo que o enfermeiro nao o marque (o ecra de triagem so pede a temperatura).
+febre_a_partir_de_c: 37.5
+
 # Exames que o "Da Tempo" (adiantar.py) pode sugerir na triagem (seccao 5.3).
+# `nome` e o texto que os ecras mostram.
 exames:
   malaria:
+    nome: Teste de malaria
     sintoma: febre
     duracao_min: 20
     margem_min: 5

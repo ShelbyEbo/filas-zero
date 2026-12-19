@@ -48,6 +48,16 @@ def test_token_valido_ate_as_8_horas_e_expira_depois():
         auth.ler_token(token)
 
 
+def test_token_vale_com_o_relogio_da_demonstracao_a_frente_da_hora_real():
+    """A demonstracao fixa 09:00 de Luanda; se ainda for madrugada, o token parece
+    do futuro (iat). Tem de valer na mesma: so o relogio do sistema conta."""
+    from datetime import datetime, timedelta, timezone
+
+    relogio.fixar(datetime.now(timezone.utc) + timedelta(hours=6))
+    sessao = auth.ler_token(_token(Papel.medico, id=3))
+    assert sessao.utilizador_id == 3
+
+
 def test_token_adulterado_e_recusado():
     token = _token(Papel.balcao)
     cabeca, carga, assinatura = token.split(".")

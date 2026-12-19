@@ -65,4 +65,9 @@ def test_sem_estimativa_nao_sugere():
 
 def test_config_real_tem_malaria():
     exames = adiantar.carregar_exames()
-    assert exames["malaria"] == {"sintoma": "febre", "duracao_min": 20, "margem_min": 5}
+    assert exames["malaria"] == {
+        "nome": "Teste de malaria",
+        "sintoma": "febre",
+        "duracao_min": 20,
+        "margem_min": 5,
+    }

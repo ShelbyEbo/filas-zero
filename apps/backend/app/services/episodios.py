@@ -662,6 +662,8 @@ def triar(
     prioridade: Prioridade | str,
     enfermeiro_id: int,
     temperatura: float | None = None,
+    oxigenio: float | None = None,
+    pulso: int | None = None,
     peso: float | None = None,
     sinais_perigo: list[str] | None = None,
     sintomas: list[str] | None = None,
@@ -684,6 +686,8 @@ def triar(
             episodio_id=episodio.id,
             prioridade=prioridade.value,
             temperatura=temperatura,
+            oxigenio=oxigenio,
+            pulso=pulso,
             peso=peso,
             sinais_perigo=sinais_perigo or [],
             enfermeiro_id=enfermeiro_id,
@@ -699,6 +703,8 @@ def triar(
         anterior = triagem.prioridade
         triagem.prioridade = prioridade.value
         triagem.temperatura = temperatura if temperatura is not None else triagem.temperatura
+        triagem.oxigenio = oxigenio if oxigenio is not None else triagem.oxigenio
+        triagem.pulso = pulso if pulso is not None else triagem.pulso
         triagem.peso = peso if peso is not None else triagem.peso
         if sinais_perigo is not None:
             triagem.sinais_perigo = sinais_perigo
@@ -728,13 +734,23 @@ def triar(
     ).scalars().all()
     sugestoes = adiantar.sugerir(
         prioridade=prioridade,
-        sintomas=sintomas or [],
+        sintomas=sintomas_da_triagem(sintomas, triagem.temperatura),
         hora_estimada=lugar.hora_estimada if lugar else None,
         agora=relogio.agora(),
         exames_config=regras_clinicas().get("exames", {}),
         exames_pedidos=pedidos,
     )
     return triagem, sugestoes
+
+
+def sintomas_da_triagem(sintomas: list[str] | None, temperatura: float | None) -> list[str]:
+    """Os sintomas indicados, mais "febre" se a temperatura chegar ao limiar da config."""
+    resultado = list(sintomas or [])
+    limiar = regras_clinicas().get("febre_a_partir_de_c")
+    if temperatura is not None and limiar is not None and temperatura >= float(limiar):
+        if "febre" not in resultado:
+            resultado.append("febre")
+    return resultado
 
 
 # --- Exames ---------------------------------------------------------------------------
@@ -784,11 +800,35 @@ def obter_exame_da_unidade(db: Session, exame_id: int, unidade_id: int) -> model
     return exame
 
 
+def decidir_exame(
+    db: Session, exame: models.Exame, *, autorizar: bool, medico_id: int
+) -> models.Exame:
+    """O medico autoriza (em_curso) ou recusa (recusado) o exame pedido na triagem."""
+    if exame.estado != EstadoExame.pedido.value:
+        raise TransicaoInvalida("o exame ja foi decidido", {"exame_id": exame.id})
+    exame.estado = (EstadoExame.em_curso if autorizar else EstadoExame.recusado).value
+    exame.decidido_por = medico_id
+    exame.decidido_em = relogio.agora()
+    db.flush()
+    auditar(
+        db,
+        accao="autorizar_exame" if autorizar else "recusar_exame",
+        entidade="exame",
+        entidade_id=exame.id,
+        utilizador_id=medico_id,
+        papel=Papel.medico,
+        detalhe={"episodio_id": exame.episodio_id, "tipo": exame.tipo},
+    )
+    return exame
+
+
 def registar_resultado(
     db: Session, exame: models.Exame, *, resultado: str, enfermeiro_id: int
 ) -> models.Exame:
     if exame.estado == EstadoExame.pronto.value:
         raise TransicaoInvalida("o resultado ja foi registado", {"exame_id": exame.id})
+    if exame.estado == EstadoExame.recusado.value:
+        raise TransicaoInvalida("o medico recusou este exame", {"exame_id": exame.id})
     exame.estado = EstadoExame.pronto.value
     exame.resultado = resultado.strip()
     exame.resultado_em = relogio.agora()
@@ -887,8 +927,13 @@ def concluir(
 
 
 def desistir(
-    db: Session, episodio: models.Episodio, *, utilizador_id: int, papel: Papel | str
+    db: Session,
+    episodio: models.Episodio,
+    *,
+    utilizador_id: int | None,
+    papel: Papel | str | None,
 ) -> models.Episodio:
+    """Sem utilizador nem papel: foi o proprio utente, pela sua ligacao."""
     return transitar(db, episodio, E.desistiu, utilizador_id=utilizador_id, papel=papel)
 
 

@@ -29,7 +29,9 @@ export function useCanal(canal: 'fila' | 'sala', unidadeId: number | null, aoEve
       }
       ws.onmessage = (m) => {
         try {
-          ref.current(JSON.parse(m.data) as EventoTempoReal)
+          // O backend envia {evento, dados, em}; as páginas lêem {tipo, dados}.
+          const bruto = JSON.parse(m.data) as { evento?: string; tipo?: string; dados?: unknown }
+          ref.current({ tipo: bruto.evento ?? bruto.tipo, dados: bruto.dados } as EventoTempoReal)
         } catch {
           /* mensagem que não é JSON: ignorar */
         }

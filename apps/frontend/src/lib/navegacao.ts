@@ -58,4 +58,3 @@ const CHAVE_CODIGO = 'fz.codigo'
 export const lerCodigo = () => localStorage.getItem(CHAVE_CODIGO)
 export const guardarCodigo = (c: string) => localStorage.setItem(CHAVE_CODIGO, c)
 
-export const UNIDADE_PADRAO = Number(import.meta.env.VITE_UNIDADE_ID ?? 1)

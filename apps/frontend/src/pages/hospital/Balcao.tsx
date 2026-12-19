@@ -2,15 +2,16 @@ import { AnimatePresence, motion } from 'motion/react'
 import { CalendarDays, CircleMinus, Clock, DoorOpen, IdCard, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { api } from '../../api/client'
+import { api, type GrupoPrioritario } from '../../api/client'
 import { Bilhete } from '../../components/ilustracoes/Ilustracoes'
 import { Cabecalho } from '../../components/LayoutProfissional'
 import CorPrioridade from '../../components/CorPrioridade'
-import { Avatar, Botao, Caixa, Cartao, ErroBloco, Esqueleto, Estatisticas, TituloCartao, Vazio } from '../../components/ui'
+import { Avatar, Botao, Cartao, ErroBloco, Esqueleto, Estatisticas, Seleccao, TituloCartao, Vazio } from '../../components/ui'
 import { cx } from '../../lib/cx'
 import { mensagemErro } from '../../hooks/useFila'
 import { useAvisos, useUnidade } from '../../lib/contextos'
 import { comIdade, hora, primeiroNome } from '../../lib/formato'
+import { GRUPOS_PRIORITARIOS } from '../../lib/vocabulario'
 import type { EpisodioDetalhe, EpisodioFila } from '../../types'
 
 const ORDEM_ESTADO: Record<string, number> = { em_consulta: 0, chamado: 0, triado: 1, presente: 2, marcado: 3, faltou: 4 }
@@ -38,7 +39,7 @@ export default function Balcao() {
   const [encontrado, setEncontrado] = useState<EpisodioDetalhe | null>(null)
   const [aProcurar, setAProcurar] = useState(false)
   const [semResultado, setSemResultado] = useState(false)
-  const [especial, setEspecial] = useState(false)
+  const [grupo, setGrupo] = useState<GrupoPrioritario | ''>('')
   const [aConfirmar, setAConfirmar] = useState(false)
   const [impresso, setImpresso] = useState<EpisodioFila | null>(null)
 
@@ -68,7 +69,7 @@ export default function Balcao() {
         const r = await api.procurarChegada(unidadeId, termo)
         setEncontrado(r[0] ?? null)
         setSemResultado(r.length === 0)
-        setEspecial(r[0]?.especial ?? false)
+        setGrupo('')
       } catch (e) {
         avisar('Não foi possível procurar', 'erro', mensagemErro(e))
       } finally {
@@ -86,7 +87,7 @@ export default function Balcao() {
     if (!encontrado) return
     setAConfirmar(true)
     try {
-      const ep = await api.confirmarChegada(encontrado.id, especial)
+      const ep = await api.confirmarChegada(encontrado, grupo || null)
       setImpresso(ep)
       avisar(`Chegada confirmada: ${ep.senha}`, 'sucesso', `${primeiroNome(ep.nome)} entra na fila da triagem.`)
       setTimeout(() => window.print(), 300)
@@ -170,7 +171,14 @@ export default function Balcao() {
                       </div>
                     ))}
                   </dl>
-                  <Caixa className="mt-2" rotulo="Grávida, idoso ou pessoa com deficiência" checked={especial} onChange={(e) => setEspecial(e.target.checked)} />
+                  <Seleccao className="mt-2" rotulo="Atendimento prioritário" value={grupo} onChange={(e) => setGrupo(e.target.value as GrupoPrioritario | '')}>
+                    <option value="">Nenhum (idoso conta pela idade)</option>
+                    {GRUPOS_PRIORITARIOS.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.nome}
+                      </option>
+                    ))}
+                  </Seleccao>
                   <div className="mt-4 space-y-2">
                     <Botao className="w-full" onClick={confirmar} carregando={aConfirmar} disabled={encontrado.estado !== 'marcado'}>
                       {encontrado.estado === 'marcado' ? 'Confirmar e imprimir senha' : 'Já está na unidade'}

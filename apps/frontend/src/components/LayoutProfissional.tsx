@@ -148,7 +148,7 @@ function AlertasUrgentes({ profissional }: { profissional: Profissional }) {
       avisar(`Caso urgente: ${e.dados.senha}`, 'urgente', `Prioridade ${infoPrioridade(e.dados.prioridade).nome.toLowerCase()}. Atender primeiro.`)
     }
     if (e.tipo === 'ResultadoPronto' && profissional.papel === 'medico') {
-      avisar(`Resultado pronto: ${e.dados.senha}`, 'sucesso', `${e.dados.nome}: ${e.dados.resultado}`)
+      avisar(`Resultado pronto: ${e.dados.senha}`, 'sucesso', 'Já está na ficha da consulta.')
     }
   })
   return null

@@ -85,8 +85,9 @@ class TipoDocumento(_Str):
 
 
 class EstadoExame(_Str):
-    pedido = "pedido"
-    em_curso = "em_curso"
+    pedido = "pedido"  # o enfermeiro pediu; espera a decisao do medico
+    em_curso = "em_curso"  # o medico autorizou
+    recusado = "recusado"  # o medico recusou: a consulta mantem a hora
     pronto = "pronto"
 
 

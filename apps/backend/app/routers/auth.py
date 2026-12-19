@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import auth
 from app.deps import obter_db
-from app.schemas import PedidoLogin, RespostaLogin
+from app.schemas import PedidoLogin, ProfissionalResumo, RespostaLogin
 from app.services.auditoria import auditar
 
 router = APIRouter(tags=["auth"])
@@ -25,5 +25,17 @@ def login(pedido: PedidoLogin, db: Session = Depends(obter_db)) -> RespostaLogin
     )
     db.commit()
     return RespostaLogin(
-        access_token=token, papel=prof.papel, unidade_id=prof.unidade_id, expira_em=expira
+        access_token=token,
+        papel=prof.papel,
+        unidade_id=prof.unidade_id,
+        expira_em=expira,
+        profissional=ProfissionalResumo(
+            id=prof.id,
+            nome=prof.nome,
+            papel=prof.papel,
+            unidade_id=prof.unidade_id,
+            especialidade=prof.especialidade,
+            consultorio=prof.consultorio,
+            activo=prof.activo,
+        ),
     )

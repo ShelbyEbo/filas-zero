@@ -6,12 +6,18 @@ import { api } from '../../api/client'
 import Padrao from '../../components/Padrao'
 import { Logo } from '../../components/Zelo'
 import { useCanal, useCarregar, useRelogio } from '../../hooks/useFila'
-import { UNIDADE_PADRAO } from '../../lib/navegacao'
 
 /** Ecrã da sala de espera: só a senha e o consultório, nunca o nome nem o motivo. */
 export default function Sala() {
   const { unidadeId } = useParams()
-  const id = Number(unidadeId ?? UNIDADE_PADRAO)
+  const unidades = useCarregar(unidadeId || import.meta.env.VITE_UNIDADE_ID ? null : 'unidades', () => api.unidades())
+  const padrao = unidades.dados?.find((u) => u.nivel === 2) ?? unidades.dados?.[0]
+  const id = Number(unidadeId ?? import.meta.env.VITE_UNIDADE_ID ?? padrao?.id ?? 0)
+  if (!id) return <div className="grid min-h-dvh place-items-center bg-tinta text-white/70">{unidades.erro ?? 'A carregar…'}</div>
+  return <EcraSala id={id} />
+}
+
+function EcraSala({ id }: { id: number }) {
   const sala = useCarregar(`sala:${id}`, () => api.sala(id))
   const relogio = useRelogio(sala.dados?.agora)
   const [som, setSom] = useState(false)

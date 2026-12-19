@@ -1,51 +1,62 @@
-# Contrato entre o frontend e a API
+# Ligação entre o frontend e a API
 
-O frontend não tem dados escritos no código: tudo vem destas rotas. Os tipos exactos
-estão em `src/types.ts` e as chamadas em `src/api/client.ts`.
+As páginas usam os tipos de `src/types.ts` e chamam `api.*` de `src/api/client.ts`.
+O `client.ts` fala com as rotas reais do backend (`apps/backend`) e traduz o vocabulário.
 
-- Em desenvolvimento, o Vite reencaminha `/api/*` para `API_URL` (por omissão `http://localhost:8000`) e tira o `/api`. O WebSocket passa pelo mesmo caminho.
-- Horas em ISO 8601 com fuso (`2026-12-18T09:36:00+01:00`). A hora "agora" vem sempre da API (`relogio.py` fixa as 09:00 na demonstração).
-- Autenticação: `Authorization: Bearer <token>`. Uma resposta 401 termina a sessão.
-- Erros: `{"detail": "mensagem para mostrar ao utilizador"}`.
-- Variáveis: `VITE_API_URL` (opcional, outra base), `VITE_UNIDADE_ID` (unidade das páginas públicas, por omissão 1).
+- Em desenvolvimento e no Docker, o Vite reencaminha `/api/*` para `API_URL` (por omissão `http://localhost:8000`) e tira o `/api`. O WebSocket passa pelo mesmo caminho.
+- Horas em ISO 8601. A hora "agora" vem sempre da API (a demonstração fixa as 09:00 de Luanda).
+- Autenticação: `POST /login` com `{utilizador, palavra_passe}` (ex. `medico1` / `demo1234`) devolve o token e o profissional. Pedidos com `Authorization: Bearer <token>`; o WebSocket do hospital leva `?token=`. Uma resposta 401 termina a sessão.
+- Erros: `{"erro": "...", "mensagem": "..."}` (validação: `{"detail": [...]}`).
+- Variáveis: `VITE_API_URL` (opcional, outra base), `VITE_UNIDADE_ID` (unidade do ecrã da sala; sem ela, a primeira de nível 2).
 
-## Rotas de hoje (ESTRUTURA.md)
+## Vocabulário: backend → ecrãs
 
-| Método e rota | Corpo | Resposta | Usada em |
-|---|---|---|---|
-| `GET /unidades/{id}/fila` | | `Fila`: unidade, agora, medicos_activos e **todos** os episódios do dia, com `posicao`, `hora_prevista`, `hora_limite`, `espera_min` e o último `exame` | todas as páginas do hospital |
-| `POST /episodios/{id}/triagem` | `prioridade, sinais_perigo[], temperatura, oxigenio, pulso, peso` | `posicao, hora_prevista, hora_limite, sugestao` | Triagem |
-| `POST /episodios/{id}/exames` | `tipo` | `Exame` (estado `pedido`, com `autorizar_ate`) | Triagem |
-| `PATCH /exames/{id}` | `{estado: "autorizado" \| "recusado"}` ou `{resultado}` | `Exame` | Pedidos, Consulta, Fila do enfermeiro |
-| `POST /fila/chamar-proximo` | `unidade_id, etapa: "triagem" \| "consulta"` | `EpisodioFila` ou `null` | Triagem, Consulta, Fila do médico |
-| `WS /ws/fila/{unidade_id}` | | `{tipo, dados}`: `FilaActualizada`, `UtenteChamado`, `AlertaUrgente`, `ResultadoPronto` | hospital |
-| `POST /demo/reiniciar` | | 204 | `/demo` |
+| Backend | Ecrãs |
+|---|---|
+| episódio `em_atendimento`, `concluido` | `em_consulta`, `atendido` |
+| exame `em_curso` (autorizado pelo médico) | `autorizado` |
+| circuito rápido `presente` (sem triagem) | `triado`, sem cor |
+| `hora_estimada` | `hora_prevista` |
+| evento `{evento, dados, em}` | `{tipo, dados}` |
 
-## Rotas que as páginas também precisam
+Os códigos dos sinais de perigo (`src/lib/vocabulario.ts`) são os de `apps/backend/config/sinais_perigo.json`.
 
-| Método e rota | Resposta | Usada em |
+## Rotas usadas
+
+| Função em `api` | Rota | Papel |
 |---|---|---|
-| `POST /episodios/{id}/triagem/simular` | igual à triagem, **sem gravar** (posição e "dá tempo" antes de guardar) | Triagem |
-| `GET /episodios/{id}` | `EpisodioDetalhe`: triagem, exames, documento, acompanhante, telefone, data_nascimento | Consulta, Triagem (reavaliação), Novo registo (corrigir) |
-| `PATCH /episodios/{id}` | `estado` (`em_consulta`, `atendido`…), `prioridade`, `notas`, `motivo_confirmado`, `destino` | Consulta, Fila do médico |
-| `POST /episodios/{id}/reavaliar` | avisa a enfermeira (passou do limite) | Visão geral |
-| `GET /exames/tipos` | `[{tipo, nome, duracao_min, margem_min}]` (config/exames.json) | Triagem |
-| `GET /unidades/{id}/exames` | `PedidoExame[]` (exame + senha, nome, idade, prioridade, queixas, hora_prevista) | Pedidos |
-| `GET /chegadas/procurar?unidade_id&q` | `EpisodioDetalhe[]` (por BI, cédula ou senha) | Chegadas |
-| `POST /episodios/{id}/chegada` | `{especial}` → `EpisodioFila` (estado `presente`) | Chegadas |
-| `GET /unidades/{id}/proxima-senha` | `{senha}` | Novo registo |
-| `POST /chegadas` | registo sem marcação; com `episodio_id` corrige os dados | Novo registo |
-| `POST /auth/login` | `{token, profissional}` | Login |
-| `GET /unidades/{id}/painel` | `exames_por_autorizar, chegadas_ontem[{hora,total}], tempo_por_etapa[{etapa,minutos}]` | Visão geral, Ontem |
-| `GET /unidades/{id}/profissionais` · `POST /profissionais` · `PATCH /profissionais/{id}` | profissionais; mudar `estado` recalcula a fila | Visão geral, Médicos |
-| `GET /config/consulta` | `{motivos[], destinos[]}` | Consulta |
-| `GET /unidades/{id}/sala` + `WS /ws/sala/{unidade_id}` | só senha e consultório: `actual, anteriores[], a_seguir[]` | Ecrã da sala, A minha senha |
-| `GET /unidades?urgencia=true` · `GET /unidades` · `GET /unidades/{id}` | unidades (com `distancia_km`, `especialidades`, `consultorios`) | Urgência, Escolher a hora, Médicos |
-| `GET /unidades/{id}/vagas?especialidade` | `{data, vagas[{id, inicio, livres, menos_gente}]}` | Escolher a hora |
-| `POST /marcacoes` | `{codigo_acesso, senha, hora_marcada}`; vaga já ocupada → 409 | Escolher a hora |
-| `GET /utente/{codigo_acesso}` | `EstadoUtente`: senha, posição, hora, exame e percurso, **nunca o nome** | A minha senha |
-| `POST /utente/{codigo}/pior` · `POST /utente/{codigo}/desistir` | 204 | A minha senha |
-| `POST /avaliacoes` | `{codigo_acesso, nota, melhorar[], comentario}`; guarda só unidade e semana | Avaliar |
+| `entrar` | `POST /login` | público |
+| `fila` | `GET /unidades/{id}/dia`: todos os episódios de hoje com lugar, previsão, médico e último exame | hospital |
+| `chamarProximo(…, 'consulta')` | `POST /fila/chamar-proximo` (normal, depois rápido) | médico |
+| `chamarProximo(…, 'triagem')` | escolhe o primeiro `presente` da fila (não grava) | enfermeiro |
+| `sala` | `GET /unidades/{id}/sala` (só senha e consultório) + `WS /ws/sala/{id}` | público |
+| `episodio` | `GET /episodios/{id}` | hospital |
+| `actualizarEpisodio` | `POST /episodios/{id}/iniciar` · `POST /episodios/{id}/concluir` (motivo obrigatório) | médico |
+| `triagem` · `simularTriagem` | `POST /episodios/{id}/triagem` · `…/triagem/simular` (não grava) | enfermeiro |
+| `tiposExame` | `GET /exames/tipos` | público |
+| `pedirExame` | `POST /exames` | enfermeiro |
+| `decidirExame` | `POST /exames/{id}/decisao` `{autorizar}` | médico |
+| `guardarResultado` | `POST /exames/{id}/resultado` | enfermeiro |
+| `pedidosExame` | `GET /unidades/{id}/exames` | médico, enfermeiro, direcção |
+| `procurarChegada` | `GET /chegadas/procurar?q=` (senha ou nº do documento) | balcão |
+| `confirmarChegada` · `registar` | `POST /chegadas` (modo `senha` · `manual`) | balcão |
+| `proximaSenha` | `GET /unidades/{id}/proxima-senha` | balcão |
+| `painel` | `GET /painel/{id}?dia=` (ontem) + pedidos de exame | direcção |
+| `profissionais` · `estadoProfissional` | `GET /unidades/{id}/profissionais` · `POST /profissionais/{id}/estado` `{activo}` | direcção |
+| `configConsulta` | `GET /config/consulta` (motivos de `config/motivos.json`) | hospital |
+| `unidades` · `unidade` | `GET /unidades` · `GET /unidades/{id}` | público |
+| `vagas` · `marcar` | `GET /vagas?especialidade=` (agrupadas por hora) · `POST /marcacoes` | público |
+| `estadoUtente` · `desistir` | `GET /episodios/acesso/{codigo}` · `POST /episodios/acesso/{codigo}/desistir` | público (com o código) |
+| `avaliar` | `POST /avaliacoes` (os pontos a melhorar vão no comentário) | público (com o código) |
+| `reiniciarDemo` | `POST /demo/reiniciar` | só com `DEMO_MODE` |
+| WebSocket do hospital | `WS /ws/fila/{id}?token=` | hospital |
 
-Os identificadores dos sinais de perigo e dos sintomas estão em `src/lib/vocabulario.ts`
-e têm de coincidir com `config/sinais_perigo.json`.
+## Ainda sem rota (o ecrã mostra "ainda não está disponível")
+
+- Mudar a prioridade no consultório (só o enfermeiro, na reavaliação).
+- "Avisar a enfermeira" a partir da visão geral da direcção.
+- "Sinto-me pior" na página do utente.
+- Cadastrar médicos na direcção (os estados `noutro_servico` e `convite_enviado` contam como inactivo).
+- Corrigir os dados de um registo no balcão.
+- Notas e destino da consulta (não se guardam; o destino não aparece).
+- O alerta de sinal de perigo indicado no balcão (o ecrã pede para chamar o enfermeiro).

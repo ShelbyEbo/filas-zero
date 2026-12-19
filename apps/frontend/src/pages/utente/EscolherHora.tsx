@@ -9,6 +9,7 @@ import { cx } from '../../lib/cx'
 import { mensagemErro, useCarregar } from '../../hooks/useFila'
 import { hora } from '../../lib/formato'
 import { guardarCodigo } from '../../lib/navegacao'
+import { nomeEspecialidade } from '../../lib/vocabulario'
 import { CHAVE_PASSO_UM, IlustracaoMarcar, type PassoUm } from './Marcar'
 
 const tituloDia = (iso: string) => {
@@ -30,6 +31,7 @@ export default function EscolherHora() {
   const [unidadeId, setUnidadeId] = useState<number | null>(null)
   const [servico, setServico] = useState<string | null>(null)
   const [vagaId, setVagaId] = useState<number | null>(null)
+  const [nome, setNome] = useState('')
   const [telefone, setTelefone] = useState('')
   const [aConfirmar, setAConfirmar] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -42,11 +44,11 @@ export default function EscolherHora() {
   if (!passoUm) return <Navigate to="/marcar" replace />
 
   const confirmar = async () => {
-    if (!vaga) return
+    if (!vaga || !nome.trim()) return
     setAConfirmar(true)
     setErro(null)
     try {
-      const m = await api.marcar({ vaga_id: vaga.id, telefone, idade: passoUm.idade, sintomas: passoUm.sintomas, para_outra_pessoa: passoUm.paraOutra })
+      const m = await api.marcar({ vaga_id: vaga.id, nome, telefone, idade: passoUm.idade, sintomas: passoUm.sintomas, para_outra_pessoa: passoUm.paraOutra })
       guardarCodigo(m.codigo_acesso)
       sessionStorage.removeItem(CHAVE_PASSO_UM)
       navegar(`/senha/${m.codigo_acesso}`)
@@ -96,7 +98,9 @@ export default function EscolherHora() {
               }}
             >
               {unidade?.especialidades?.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {nomeEspecialidade(s)}
+                </option>
               ))}
             </Seleccao>
             <Seleccao
@@ -151,7 +155,8 @@ export default function EscolherHora() {
             </>
           )}
 
-          <Campo className="mt-5" rotulo="Telefone, para receber a senha por SMS" type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
+          <Campo className="mt-5" rotulo={passoUm.paraOutra ? 'Nome da pessoa' : 'O seu nome'} autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Campo className="mt-3" rotulo="Telefone, para receber a senha por SMS" type="tel" inputMode="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
 
           <AnimatePresence>
             {erro && (
@@ -161,8 +166,8 @@ export default function EscolherHora() {
             )}
           </AnimatePresence>
 
-          <Botao className="mt-4 w-full" disabled={!vaga} carregando={aConfirmar} onClick={confirmar}>
-            {vaga ? `Confirmar às ${hora(vaga.inicio)}` : 'Escolha uma hora'}
+          <Botao className="mt-4 w-full" disabled={!vaga || !nome.trim()} carregando={aConfirmar} onClick={confirmar}>
+            {!vaga ? 'Escolha uma hora' : !nome.trim() ? 'Indique o nome' : `Confirmar às ${hora(vaga.inicio)}`}
           </Botao>
           {passoUm.sintomas.includes('febre') && <p className="mt-4 text-sm text-suave">Com febre, não espere até amanhã se piorar: vá à urgência.</p>}
         </>
